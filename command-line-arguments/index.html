@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parse command-line arguments in Blood · Blood by Example (unofficial)</title>
+<meta name="description" content="The standard library includes a cli package. Derive cli.Command on a struct to describe flags and positional arguments, then parse std.os.args().">
+<link rel="canonical" href="https://drunk-kraken.github.io/blood-by-example/command-line-arguments/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Parse command-line arguments in Blood · Blood by Example (unofficial)">
+<meta property="og:description" content="The standard library includes a cli package. Derive cli.Command on a struct to describe flags and positional arguments, then parse std.os.args().">
+<meta property="og:url" content="https://drunk-kraken.github.io/blood-by-example/command-line-arguments/">
+<meta property="og:site_name" content="Blood by Example (unofficial)">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#F5F6F6">
+<link rel="icon" href="/blood-by-example/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/blood-by-example/assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="brand" href="/blood-by-example/">Blood by Example <span>(unofficial)</span></a>
+<nav><a href="/blood-by-example/">Examples</a> <a href="/blood-by-example/tutorials/">Tutorials</a> <a href="https://github.com/drunk-kraken/awesome-blood">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<p class="crumb"><a href="/blood-by-example/">Blood by Example</a> / Example 30 of 37</p>
+<h1>Parse command-line arguments in Blood</h1>
+<p>The standard library includes a cli package. Derive cli.Command on a struct to describe flags and positional arguments, then parse std.os.args().</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="c">// Try: blood run -- --shout --times 3 Ada</span>
+<span class="k">namespace</span> greet
+
+<span class="a">@derive</span>(cli.<span class="t">Command</span>)
+<span class="k">pub</span> <span class="k">struct</span> <span class="t">Args</span> {
+    <span class="a">@cli.Command</span>(short: <span class="s">"s"</span>, help: <span class="s">"Print in upper case"</span>)
+    shout: bool,
+    <span class="a">@cli.Command</span>(short: <span class="s">"t"</span>, help: <span class="s">"How many times to greet"</span>, <span class="k">default</span>: <span class="s">"1"</span>)
+    times: u64,
+    <span class="a">@cli.Command</span>(positional: <span class="k">true</span>, help: <span class="s">"Who to greet"</span>)
+    name: str,
+}
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">render</span>(a: <span class="t">Args</span>) -&gt; str {
+    <span class="k">let</span> line = <span class="s">"Ahoy, ${a.name}!"</span>
+    <span class="k">let</span> text = <span class="k">if</span> a.shout { line.<span class="f">upper</span>() } <span class="k">else</span> { line }
+    <span class="k">let</span> out = <span class="s">""</span>
+    <span class="k">for</span> _ <span class="k">in</span> <span class="n">0..</span>a.times { out.<span class="f">push</span>(<span class="s">"$text\n"</span>) }
+    out
+}
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">main</span>() -&gt; u8 <span class="k">needs</span> { std.sys.<span class="t">Env</span>, std.sys.<span class="t">Stdio</span> } {
+    <span class="k">try</span> {
+        <span class="k">let</span> a = cli.parse&lt;<span class="t">Args</span>&gt;(std.os.<span class="f">args</span>())?
+        std.sys.<span class="t">Stdio</span>.<span class="f">write_out</span>(<span class="f">render</span>(a))?
+        <span class="n">0</span>
+    } <span class="k">catch</span> {
+        std.sys.<span class="t">IoError</span> { .. } =&gt; <span class="n">1</span>,
+        usage =&gt; cli.<span class="f">report</span>(usage),
+    }
+}
+
+<span class="k">test</span> <span class="s">"plain greeting"</span> {
+    <span class="k">let</span> a = cli.parse&lt;<span class="t">Args</span>&gt;([<span class="s">"Ada"</span>])?
+    <span class="k">assert</span> <span class="f">render</span>(a) == <span class="s">"Ahoy, Ada!\n"</span>
+}
+
+<span class="k">test</span> <span class="s">"shout and repeat"</span> {
+    <span class="k">let</span> a = cli.parse&lt;<span class="t">Args</span>&gt;([<span class="s">"-s"</span>, <span class="s">"-t"</span>, <span class="s">"2"</span>, <span class="s">"Bo"</span>])?
+    <span class="k">assert</span> <span class="f">render</span>(a) == <span class="s">"AHOY, BO!\nAHOY, BO!\n"</span>
+}
+
+<span class="k">test</span> <span class="s">"captured stdout"</span> {
+    <span class="k">provide</span> { std.sys.<span class="t">Env</span>.<span class="t">Test</span>, std.sys.<span class="t">Stdio</span>.<span class="t">Capture</span> } {
+        <span class="k">let</span> a = cli.parse&lt;<span class="t">Args</span>&gt;([<span class="s">"Cy"</span>])?
+        std.sys.<span class="t">Stdio</span>.<span class="f">write_out</span>(<span class="f">render</span>(a))?
+        <span class="k">assert</span> std.sys.<span class="t">Stdio</span>.<span class="t">Capture</span>.<span class="f">stdout_text</span>()? == <span class="s">"Ahoy, Cy!\n"</span>
+    }
+}</code></pre></div>
+<h2 id="result">Result</h2>
+<p>blood run -- --shout --times 2 Bo prints:</p>
+<p>AHOY, BO!<br>
+AHOY, BO!</p>
+<p>Run it with: blood run -- --shout --times 2 Bo</p><aside class="cta">
+<p class="cta-title">Keep going</p>
+<p>Get the free <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Blood AGENTS.md Lite</a>, a short rules file that stops AI coding agents from writing Rust-flavored Blood. Want the full set? The <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a> has every unofficial Blood pack.</p>
+<p class="cta-links"><a class="btn" href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Free AGENTS.md Lite</a> <a class="btn alt" href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Everything Bundle</a></p>
+<p class="small">More free material: <a href="https://github.com/drunk-kraken/awesome-blood">awesome-blood on GitHub</a>.</p>
+</aside><nav class="prevnext" aria-label="Previous and next"><a rel="prev" href="/blood-by-example/http-json-api-test/">← Test an HTTP JSON API in Blood without sockets</a><a rel="next" href="/blood-by-example/http-server/">Build a JSON HTTP server in Blood →</a></nav>
+</main>
+<footer class="site"><div class="wrap">
+<p>Unofficial. Not affiliated with Anomaly or the Blood team. By The Drunk Kraken.</p>
+<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.25 (pre-alpha).</p>
+</div></footer>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Share code between packages in a Blood workspace · Blood by Example (unofficial)</title>
+<meta name="description" content="A workspace lists member packages. An app depends on a local library with a path dependency and calls its public functions by package name.">
+<link rel="canonical" href="https://drunk-kraken.github.io/blood-by-example/workspace-library-app/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Share code between packages in a Blood workspace · Blood by Example (unofficial)">
+<meta property="og:description" content="A workspace lists member packages. An app depends on a local library with a path dependency and calls its public functions by package name.">
+<meta property="og:url" content="https://drunk-kraken.github.io/blood-by-example/workspace-library-app/">
+<meta property="og:site_name" content="Blood by Example (unofficial)">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#F5F6F6">
+<link rel="icon" href="/blood-by-example/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/blood-by-example/assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="brand" href="/blood-by-example/">Blood by Example <span>(unofficial)</span></a>
+<nav><a href="/blood-by-example/">Examples</a> <a href="/blood-by-example/tutorials/">Tutorials</a> <a href="https://github.com/drunk-kraken/awesome-blood">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<p class="crumb"><a href="/blood-by-example/">Blood by Example</a> / Example 33 of 37</p>
+<h1>Share code between packages in a Blood workspace</h1>
+<p>A workspace lists member packages. An app depends on a local library with a path dependency and calls its public functions by package name.</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="c">// From the workspace root: blood run -- "ada lovelace"</span>
+<span class="k">namespace</span> app
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">render</span>(args: <span class="t">Vec</span>&lt;str&gt;) -&gt; str {
+    <span class="k">let</span> input = std.text.<span class="f">join</span>(args, <span class="s">" "</span>)
+    <span class="s">"${textkit.title_case(input)} [${textkit.initials(input)}]\n"</span>
+}
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">main</span>() -&gt; u8 <span class="k">needs</span> { std.sys.<span class="t">Env</span>, std.sys.<span class="t">Stdio</span> } {
+    <span class="k">try</span> {
+        std.sys.<span class="t">Stdio</span>.<span class="f">write_out</span>(<span class="f">render</span>(std.os.<span class="f">args</span>()))?
+        <span class="n">0</span>
+    } <span class="k">catch</span> {
+        std.sys.<span class="t">IoError</span> { .. } =&gt; <span class="n">1</span>,
+    }
+}
+
+<span class="k">test</span> <span class="s">"renders title and initials"</span> {
+    <span class="k">assert</span> <span class="f">render</span>([<span class="s">"ada"</span>, <span class="s">"lovelace"</span>]) == <span class="s">"Ada Lovelace [AL]\n"</span>
+}</code></pre></div>
+<h2 id="result">Result</h2>
+<p>blood run app.main -- "ada lovelace" prints:</p>
+<p>Ada Lovelace [AL]</p>
+<p>From the workspace root: blood run app.main -- "ada lovelace"</p><aside class="cta">
+<p class="cta-title">Keep going</p>
+<p>Get the free <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Blood AGENTS.md Lite</a>, a short rules file that stops AI coding agents from writing Rust-flavored Blood. Want the full set? The <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a> has every unofficial Blood pack.</p>
+<p class="cta-links"><a class="btn" href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Free AGENTS.md Lite</a> <a class="btn alt" href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Everything Bundle</a></p>
+<p class="small">More free material: <a href="https://github.com/drunk-kraken/awesome-blood">awesome-blood on GitHub</a>.</p>
+</aside><nav class="prevnext" aria-label="Previous and next"><a rel="prev" href="/blood-by-example/json-config-file/">← Read a JSON config file in Blood</a><a rel="next" href="/blood-by-example/errors-for-go-developers/">Blood error handling for Go developers →</a></nav>
+</main>
+<footer class="site"><div class="wrap">
+<p>Unofficial. Not affiliated with Anomaly or the Blood team. By The Drunk Kraken.</p>
+<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.25 (pre-alpha).</p>
+</div></footer>
+</body>
+</html>

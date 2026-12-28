@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check if a string is a palindrome in Blood · Blood by Example (unofficial)</title>
+<meta name="description" content="Ignore case and punctuation, keep letters and digits, then compare the list with its reverse.">
+<link rel="canonical" href="https://drunk-kraken.github.io/blood-by-example/check-palindrome/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Check if a string is a palindrome in Blood · Blood by Example (unofficial)">
+<meta property="og:description" content="Ignore case and punctuation, keep letters and digits, then compare the list with its reverse.">
+<meta property="og:url" content="https://drunk-kraken.github.io/blood-by-example/check-palindrome/">
+<meta property="og:site_name" content="Blood by Example (unofficial)">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#F5F6F6">
+<link rel="icon" href="/blood-by-example/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/blood-by-example/assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="brand" href="/blood-by-example/">Blood by Example <span>(unofficial)</span></a>
+<nav><a href="/blood-by-example/">Examples</a> <a href="/blood-by-example/tutorials/">Tutorials</a> <a href="https://github.com/drunk-kraken/awesome-blood">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<p class="crumb"><a href="/blood-by-example/">Blood by Example</a> / Example 4 of 37</p>
+<h1>Check if a string is a palindrome in Blood</h1>
+<p>Ignore case and punctuation, keep letters and digits, then compare the list with its reverse.</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">pub</span> <span class="k">fn</span> <span class="f">is_palindrome</span>(s: str) -&gt; bool {
+    <span class="k">let</span> kept: <span class="t">Vec</span>&lt;str&gt; = []
+    <span class="k">for</span> c: u32 <span class="k">in</span> s.<span class="f">lower</span>().<span class="f">chars</span>() {
+        <span class="k">let</span> one = std.text.<span class="f">from_scalar</span>(c)
+        <span class="k">if</span> one.<span class="f">lower</span>() != one.<span class="f">upper</span>() || (c &gt;= <span class="s">'0'</span> &amp;&amp; c &lt;= <span class="s">'9'</span>) { kept.<span class="f">push</span>(one) }
+    }
+    <span class="k">let</span> back = kept.<span class="f">clone</span>()
+    back.<span class="f">reverse</span>()
+    kept == back
+}</code></pre></div>
+<h2 id="checked-by">Checked by</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">test</span> <span class="s">"palindrome"</span> {
+    <span class="k">assert</span> <span class="f">is_palindrome</span>(<span class="s">"A man, a plan, a canal: Panama"</span>)
+    <span class="k">assert</span> !<span class="f">is_palindrome</span>(<span class="s">"kraken"</span>)
+}</code></pre></div>
+<h2 id="result">Result</h2>
+<p>"A man, a plan, a canal: Panama" is a palindrome; "kraken" is not.</p><aside class="cta">
+<p class="cta-title">Keep going</p>
+<p>Get the free <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Blood AGENTS.md Lite</a>, a short rules file that stops AI coding agents from writing Rust-flavored Blood. Want the full set? The <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a> has every unofficial Blood pack.</p>
+<p class="cta-links"><a class="btn" href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Free AGENTS.md Lite</a> <a class="btn alt" href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Everything Bundle</a></p>
+<p class="small">More free material: <a href="https://github.com/drunk-kraken/awesome-blood">awesome-blood on GitHub</a>.</p>
+</aside><nav class="prevnext" aria-label="Previous and next"><a rel="prev" href="/blood-by-example/truncate-string/">← Truncate a string with an ellipsis in Blood</a><a rel="next" href="/blood-by-example/word-frequency/">Count word frequency in Blood with a Map →</a></nav>
+</main>
+<footer class="site"><div class="wrap">
+<p>Unofficial. Not affiliated with Anomaly or the Blood team. By The Drunk Kraken.</p>
+<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.25 (pre-alpha).</p>
+</div></footer>
+</body>
+</html>

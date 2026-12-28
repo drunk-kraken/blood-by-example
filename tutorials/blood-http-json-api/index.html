@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blood HTTP JSON API: Build and Test a REST Service in Blood (unofficial) · Blood by Example (unofficial)</title>
+<meta name="description" content="Build a JSON HTTP API in Blood with @derive(http.Api): routes, JSON bodies, shared state, custom error status codes, and tests through a typed client without…">
+<link rel="canonical" href="https://drunk-kraken.github.io/blood-by-example/tutorials/blood-http-json-api/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Blood HTTP JSON API: Build and Test a REST Service in Blood (unofficial) · Blood by Example (unofficial)">
+<meta property="og:description" content="Build a JSON HTTP API in Blood with @derive(http.Api): routes, JSON bodies, shared state, custom error status codes, and tests through a typed client without…">
+<meta property="og:url" content="https://drunk-kraken.github.io/blood-by-example/tutorials/blood-http-json-api/">
+<meta property="og:site_name" content="Blood by Example (unofficial)">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#F5F6F6">
+<link rel="icon" href="/blood-by-example/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/blood-by-example/assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="brand" href="/blood-by-example/">Blood by Example <span>(unofficial)</span></a>
+<nav><a href="/blood-by-example/">Examples</a> <a href="/blood-by-example/tutorials/">Tutorials</a> <a href="https://github.com/drunk-kraken/awesome-blood">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<p class="crumb"><a href="/blood-by-example/">Blood by Example</a> / <a href="/blood-by-example/tutorials/">Tutorials</a></p>
+<h1>Blood HTTP JSON API: Build and Test a REST Service in Blood</h1>
+<p>Blood ships an <code>http</code> package that can generate a router and a typed client from a service definition. In this tutorial we build a small notes API:</p>
+<div class="table"><table><thead><tr><th>Method</th><th>Path</th><th>What it does</th><th>Success</th></tr></thead><tbody><tr><td>GET</td><td><code>/notes</code></td><td>list all notes</td><td>200</td></tr><tr><td>GET</td><td><code>/notes/{id}</code></td><td>get one note</td><td>200, or 404</td></tr><tr><td>POST</td><td><code>/notes</code></td><td>create a note from JSON</td><td>201, or 422</td></tr><tr><td>PATCH</td><td><code>/notes/{id}</code></td><td>mark a note done</td><td>200, or 404</td></tr><tr><td>DELETE</td><td><code>/notes/{id}</code></td><td>delete a note</td><td>204, or 404</td></tr></tbody></table></div>
+<p>All code was compiled and tested with Blood v0.0.25, and the server was run and exercised with <code>curl</code>. Blood is pre-alpha; treat this as a learning project.</p>
+<p><em>Unofficial tutorial by The Drunk Kraken. Not affiliated with Anomaly or the Blood team.</em></p>
+<h2 id="1-add-the-http-dependency">1. Add the http dependency</h2>
+<p>Create a project and declare the dependency in <code>package.blood</code>:</p>
+<div class="code"><span class="lang">sh</span><pre><code class="language-sh">blood <span class="k">new</span> notes &amp;&amp; cd notes</code></pre></div>
+<div class="code"><span class="lang">text</span><pre><code class="language-text">Package {
+    name: "notes"
+    entry: "notes.main"
+    version: "0.1.0"
+    toolchain: "0.0.25"
+    deps: [
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+    ]
+    grants: [
+        Grant { via: ["http", "schedule"], caps: [.Clock] }
+        Grant { via: ["http", "tls"], caps: [.Fs] }
+        Grant { via: ["http", "tls.io"], caps: [.Fs, .Net] }
+    ]
+}</code></pre></div>
+<p>The <code>http</code> package brings in other packages such as <code>schedule</code> and <code>tls</code>, and those need capability grants, which is why the <code>grants</code> entries are there. Then run <code>blood pkg lock</code> to create <code>package.lock</code>. The <code>entry</code> field tells <code>blood run</code> which function starts the program.</p>
+<h2 id="2-define-the-data">2. Define the data</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="a">@derive</span>(std.<span class="t">Json</span>, <span class="t">Eq</span>, <span class="t">Show</span>)
+<span class="k">pub</span> <span class="k">struct</span> <span class="t">Note</span> { id: u64, text: str, done: bool }
+
+<span class="a">@derive</span>(std.<span class="t">Json</span>)
+<span class="k">pub</span> <span class="k">struct</span> <span class="t">Note</span>.<span class="t">Draft</span> { text: str }</code></pre></div>
+<p><code>@derive(std.Json)</code> generates encoding and decoding. <code>Note</code> is what the API returns. <code>Note.Draft</code> is what a client sends to create a note: just the text, because the server assigns the id and starts every note as not done.</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">let</span> n = <span class="t">Note</span> { id: <span class="n">7</span>, text: <span class="s">"buy rum"</span>, done: <span class="k">false</span> }
+<span class="k">let</span> text = std.json.<span class="f">encode</span>(n)
+<span class="c">// text == "{\"id\":7,\"text\":\"buy rum\",\"done\":false}"</span>
+<span class="k">assert</span> std.json.decode&lt;<span class="t">Note</span>&gt;(text)? == n</code></pre></div>
+<h2 id="3-describe-the-routes-as-a-service">3. Describe the routes as a service</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="a">@derive</span>(http.<span class="t">Api</span>)
+<span class="k">pub</span> service <span class="t">Notes</span> {
+    <span class="a">@http.get</span>(path: <span class="s">"/notes"</span>)
+    <span class="k">fn</span> <span class="f">list</span>() -&gt; <span class="t">Vec</span>&lt;<span class="t">Note</span>&gt;
+
+    <span class="a">@http.get</span>(path: <span class="s">"/notes/{id}"</span>)
+    <span class="k">fn</span> <span class="f">get</span>(id: u64) -&gt; <span class="t">Note</span> <span class="k">fails</span> { <span class="t">ApiError</span> }
+
+    <span class="a">@http.post</span>(path: <span class="s">"/notes"</span>, status: <span class="n">201</span>)
+    <span class="a">@http.body</span>(draft)
+    <span class="k">fn</span> <span class="f">add</span>(draft: <span class="t">Note</span>.<span class="t">Draft</span>) -&gt; <span class="t">Note</span> <span class="k">fails</span> { <span class="t">ApiError</span> }
+
+    <span class="a">@http.patch</span>(path: <span class="s">"/notes/{id}"</span>)
+    <span class="k">fn</span> <span class="f">mark_done</span>(id: u64) -&gt; <span class="t">Note</span> <span class="k">fails</span> { <span class="t">ApiError</span> }
+
+    <span class="a">@http.delete</span>(path: <span class="s">"/notes/{id}"</span>)
+    <span class="k">fn</span> <span class="f">remove</span>(id: u64) -&gt; () <span class="k">fails</span> { <span class="t">ApiError</span> }
+}</code></pre></div>
+<p>A <code>service</code> declares operations without implementing them. <code>@derive(http.Api)</code> reads the <code>@http.*</code> attributes and generates:</p>
+<ul><li><code>Notes.Http.App</code>, the router that serves HTTP requests.</li><li><code>Notes.Http.Client</code>, a typed client with one method per operation.</li></ul>
+<p>Path parameters such as <code>{id}</code> map to parameters with the same name. <code>@http.body(draft)</code> says the JSON request body fills <code>draft</code>. <code>status: 201</code> changes the success status.</p>
+<h2 id="4-errors-and-status-codes">4. Errors and status codes</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="a">@derive</span>(<span class="t">Copy</span>, <span class="t">Eq</span>, <span class="t">Show</span>)
+<span class="k">pub</span> <span class="k">enum</span> <span class="t">ApiError</span> { <span class="t">NotFound</span>, <span class="t">EmptyText</span> }
+
+<span class="k">impl</span> http.<span class="t">Status</span> <span class="k">for</span> <span class="t">ApiError</span> {
+    <span class="k">fn</span> <span class="f">status</span>(e: <span class="k">Self</span>) -&gt; u16 {
+        <span class="k">match</span> e {
+            .<span class="t">NotFound</span> =&gt; <span class="n">404</span>,
+            .<span class="t">EmptyText</span> =&gt; <span class="n">422</span>,
+        }
+    }
+}</code></pre></div>
+<p>Handlers list the errors they can raise with <code>fails</code>. Built-in errors already have a status: <code>std.NotFound</code> answers 404, and <code>std.Malformed</code> answers 400. For your own error type, implement <code>http.Status</code>. Here a missing note becomes 404 and an empty note becomes 422. Without the impl, the compiler refuses the program with <em>no impl of <code>http.Status</code> for <code>notes.ApiError</code></em>.</p>
+<h2 id="5-implement-the-service-with-a-layer">5. Implement the service with a layer</h2>
+<p>A <code>layer</code> implements a service. Ours keeps the notes in memory, shared safely between requests with a mutex:</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">pub</span> layer <span class="t">Notes</span>.<span class="t">Memory</span>: <span class="t">Notes</span> {
+    <span class="k">let</span> items: std.sync.<span class="t">Shared</span>&lt;std.sync.<span class="t">Mutex</span>&lt;<span class="t">Vec</span>&lt;<span class="t">Note</span>&gt;&gt;&gt; = std.sync.<span class="t">Shared</span>.new_mutex&lt;<span class="t">Vec</span>&lt;<span class="t">Note</span>&gt;&gt;([])
+
+    <span class="k">fn</span> <span class="f">list</span>() -&gt; <span class="t">Vec</span>&lt;<span class="t">Note</span>&gt; { std.sync.<span class="t">Shared</span>.<span class="f">with_mutex</span>(items, { xs =&gt; xs.<span class="f">clone</span>() }) }
+
+    <span class="k">fn</span> <span class="f">get</span>(id: u64) -&gt; <span class="t">Note</span> <span class="k">fails</span> { <span class="t">ApiError</span> } {
+        <span class="k">let</span> found = std.sync.<span class="t">Shared</span>.<span class="f">with_mutex</span>(items, { xs =&gt; xs.<span class="f">find</span>({ n =&gt; n.id == id }) })
+        found ?? <span class="k">fail</span> .<span class="t">NotFound</span>
+    }
+
+    <span class="k">fn</span> <span class="f">add</span>(draft: <span class="t">Note</span>.<span class="t">Draft</span>) -&gt; <span class="t">Note</span> <span class="k">fails</span> { <span class="t">ApiError</span> } {
+        <span class="k">if</span> draft.text.<span class="f">trim</span>().<span class="f">is_empty</span>() { <span class="k">fail</span> .<span class="t">EmptyText</span> }
+        std.sync.<span class="t">Shared</span>.<span class="f">with_mutex</span>(items, { <span class="k">mut</span> xs =&gt;
+            <span class="k">let</span> made = <span class="t">Note</span> { id: xs.<span class="f">len</span>() + <span class="n">1</span>, text: draft.text.<span class="f">trim</span>().<span class="f">clone</span>(), done: <span class="k">false</span> }
+            xs.<span class="f">push</span>(made.<span class="f">clone</span>())
+            made
+        })
+    }
+
+    <span class="k">fn</span> <span class="f">mark_done</span>(id: u64) -&gt; <span class="t">Note</span> <span class="k">fails</span> { <span class="t">ApiError</span> } {
+        std.sync.<span class="t">Shared</span>.<span class="f">with_mutex</span>(items, { <span class="k">mut</span> xs =&gt;
+            <span class="k">let</span> i = xs.<span class="f">find_index</span>({ n =&gt; n.id == id }) ?? <span class="k">fail</span> .<span class="t">NotFound</span>
+            xs[i].done = <span class="k">true</span>
+            xs[i].<span class="f">clone</span>()
+        })
+    }
+
+    <span class="k">fn</span> <span class="f">remove</span>(id: u64) -&gt; () <span class="k">fails</span> { <span class="t">ApiError</span> } {
+        std.sync.<span class="t">Shared</span>.<span class="f">with_mutex</span>(items, { <span class="k">mut</span> xs =&gt;
+            <span class="k">let</span> i = xs.<span class="f">find_index</span>({ n =&gt; n.id == id }) ?? <span class="k">fail</span> .<span class="t">NotFound</span>
+            xs.<span class="f">retain</span>({ n =&gt; n.id != id })
+        })
+    }
+}</code></pre></div>
+<ul><li><code>std.sync.Shared.with_mutex</code> runs a closure while holding the lock. The closure receives <code>xs</code> for reading, or <code>mut xs</code> when it needs to change the list.</li><li><code>find</code> returns an <code>Option</code>; <code>?? fail .NotFound</code> raises our error when nothing matches.</li><li><code>find_index</code> gives the position, which lets <code>mark_done</code> update the note in place.</li><li><code>retain</code> keeps only the notes whose id is different. Blood's <code>Vec</code> has <code>swap_remove</code>, which changes order, and <code>retain</code>, which keeps it.</li></ul>
+<p>The ids are assigned as "current length plus one". That is fine for a demo, but after deletions a new note can reuse an id; a real app would keep a counter.</p>
+<h2 id="why-services-and-layers-fit-an-http-api">Why services and layers fit an HTTP API</h2>
+<p>The <strong>service</strong> lists operations and routes, a <strong>layer</strong> implements them, and <code>provide</code> connects the two. Swapping <code>Notes.Memory</code> for a database-backed layer later would not change the routes. The typed client is generated from the same service as the router, so the tests exercise routing, JSON and error mapping exactly as a real client would. The mutex matters because a server can handle requests concurrently.</p>
+<h2 id="6-serve-it">6. Serve it</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">pub</span> <span class="k">fn</span> <span class="f">main</span>() -&gt; u8 <span class="k">needs</span> { std.sys.<span class="t">Host</span> } {
+    <span class="k">provide</span> { <span class="t">Notes</span>.<span class="t">Memory</span>, <span class="t">Notes</span>.<span class="t">Http</span>.<span class="t">App</span> } {
+        std.sys.<span class="t">Stdio</span>.<span class="f">eprintln</span>(<span class="s">"listening on http://localhost:8080/notes"</span>)
+        <span class="k">try</span> {
+            http.<span class="f">serve</span>(<span class="n">8080</span>)?
+            <span class="n">0</span>
+        } <span class="k">catch</span> {
+            std.sys.<span class="t">IoError</span> { .. } =&gt; <span class="n">1</span>,
+            conflict =&gt; <span class="n">2</span>,
+        }
+    }
+}</code></pre></div>
+<p><code>provide</code> connects the pieces: the in-memory layer implements <code>Notes</code>, and the generated app routes requests to it. <code>std.sys.Host</code> gives access to the host services a server needs.</p>
+<h2 id="7-test-through-the-typed-client-without-sockets">7. Test through the typed client, without sockets</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">test</span> <span class="s">"create, read, finish and delete"</span> {
+    <span class="k">provide</span> { <span class="t">Notes</span>.<span class="t">Memory</span>, <span class="t">Notes</span>.<span class="t">Http</span>.<span class="t">App</span>, http.<span class="t">Call</span>.<span class="t">Loopback</span> } {
+        <span class="k">let</span> api = <span class="t">Notes</span>.<span class="t">Http</span>.<span class="t">Client</span> { base: <span class="s">"http://local"</span> }
+        <span class="k">let</span> made = api.<span class="f">add</span>(<span class="t">Note</span>.<span class="t">Draft</span> { text: <span class="s">"buy rum"</span> })?
+        <span class="k">assert</span> made.id == <span class="n">1</span> &amp;&amp; !made.done
+        <span class="k">assert</span> api.<span class="f">get</span>(made.id)? == made
+        <span class="k">let</span> done = api.<span class="f">mark_done</span>(made.id)?
+        <span class="k">assert</span> done.done
+        api.<span class="f">add</span>(<span class="t">Note</span>.<span class="t">Draft</span> { text: <span class="s">"fix sail"</span> })?
+        <span class="k">assert</span> api.<span class="f">list</span>()?.<span class="f">len</span>() == <span class="n">2</span>
+        api.<span class="f">remove</span>(made.id)?
+        <span class="k">let</span> left = api.<span class="f">list</span>()?
+        <span class="k">assert</span> left.<span class="f">len</span>() == <span class="n">1</span> &amp;&amp; left[<span class="n">0</span>].text == <span class="s">"fix sail"</span>
+    }
+}
+
+<span class="k">test</span> <span class="s">"missing note and empty text fail"</span> {
+    <span class="k">provide</span> { <span class="t">Notes</span>.<span class="t">Memory</span>, <span class="t">Notes</span>.<span class="t">Http</span>.<span class="t">App</span>, http.<span class="t">Call</span>.<span class="t">Loopback</span> } {
+        <span class="k">let</span> api = <span class="t">Notes</span>.<span class="t">Http</span>.<span class="t">Client</span> { base: <span class="s">"http://local"</span> }
+        <span class="k">let</span> missing: <span class="t">Option</span>&lt;<span class="t">Note</span>&gt; = <span class="k">try</span> api.<span class="f">get</span>(<span class="n">99</span>)
+        <span class="k">assert</span> missing.<span class="f">is_none</span>()
+        <span class="k">let</span> empty: <span class="t">Option</span>&lt;<span class="t">Note</span>&gt; = <span class="k">try</span> api.<span class="f">add</span>(<span class="t">Note</span>.<span class="t">Draft</span> { text: <span class="s">"   "</span> })
+        <span class="k">assert</span> empty.<span class="f">is_none</span>()
+        <span class="k">let</span> gone: <span class="t">Option</span>&lt;()&gt; = <span class="k">try</span> api.<span class="f">remove</span>(<span class="n">42</span>)
+        <span class="k">assert</span> gone.<span class="f">is_none</span>()
+    }
+}</code></pre></div>
+<p><code>http.Call.Loopback</code> sends the client's requests straight into the app, so the test goes through routing, JSON encoding and decoding, without opening a port. That makes the tests fast and safe to run in parallel.</p>
+<div class="code"><span class="lang">text</span><pre><code class="language-text">$ blood test
+ok listed=0 picked=3 executed=3 passed=3 failed=0 skipped=0 refused=0</code></pre></div>
+<h2 id="8-run-it-and-call-it-with-curl">8. Run it and call it with curl</h2>
+<p>Start the server with <code>blood run</code>, then:</p>
+<div class="code"><span class="lang">text</span><pre><code class="language-text">$ curl -s -X POST localhost:8080/notes -H 'content-type: application/json' -d '{"text":"buy rum"}'
+{"id":1,"text":"buy rum","done":false}
+
+$ curl -s -X POST localhost:8080/notes -H 'content-type: application/json' -d '{"text":"fix sail"}'
+{"id":2,"text":"fix sail","done":false}
+
+$ curl -s -X PATCH localhost:8080/notes/1
+{"id":1,"text":"buy rum","done":true}
+
+$ curl -s -i localhost:8080/notes/9
+HTTP/1.1 404 Not Found
+{"title":"Not Found","status":404}
+
+$ curl -s -i -X POST localhost:8080/notes -H 'content-type: application/json' -d '{"text":"  "}'
+HTTP/1.1 422 Unprocessable Content
+{"title":"Unprocessable Content","status":422}
+
+$ curl -s -i -X DELETE localhost:8080/notes/1
+HTTP/1.1 204 No Content
+
+$ curl -s localhost:8080/notes
+[{"id":2,"text":"fix sail","done":false}]</code></pre></div>
+<p>Error responses use <code>application/problem+json</code>.</p>
+<h2 id="the-full-source">The full source</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="c">// notes-api: a JSON HTTP API in Blood. Tutorial code, unofficial, by The Drunk Kraken.</span>
+<span class="c">// Run: blood run   then curl localhost:8080/notes</span>
+<span class="k">namespace</span> notes
+
+<span class="a">@derive</span>(std.<span class="t">Json</span>, <span class="t">Eq</span>, <span class="t">Show</span>)
+<span class="k">pub</span> <span class="k">struct</span> <span class="t">Note</span> { id: u64, text: str, done: bool }
+
+<span class="a">@derive</span>(std.<span class="t">Json</span>)
+<span class="k">pub</span> <span class="k">struct</span> <span class="t">Note</span>.<span class="t">Draft</span> { text: str }
+
+<span class="a">@derive</span>(<span class="t">Copy</span>, <span class="t">Eq</span>, <span class="t">Show</span>)
+<span class="k">pub</span> <span class="k">enum</span> <span class="t">ApiError</span> { <span class="t">NotFound</span>, <span class="t">EmptyText</span> }
+
+<span class="a">@derive</span>(http.<span class="t">Api</span>)
+<span class="k">pub</span> service <span class="t">Notes</span> {
+    <span class="a">@http.get</span>(path: <span class="s">"/notes"</span>)
+    <span class="k">fn</span> <span class="f">list</span>() -&gt; <span class="t">Vec</span>&lt;<span class="t">Note</span>&gt;
+
+    <span class="a">@http.get</span>(path: <span class="s">"/notes/{id}"</span>)
+    <span class="k">fn</span> <span class="f">get</span>(id: u64) -&gt; <span class="t">Note</span> <span class="k">fails</span> { <span class="t">ApiError</span> }
+
+    <span class="a">@http.post</span>(path: <span class="s">"/notes"</span>, status: <span class="n">201</span>)
+    <span class="a">@http.body</span>(draft)
+    <span class="k">fn</span> <span class="f">add</span>(draft: <span class="t">Note</span>.<span class="t">Draft</span>) -&gt; <span class="t">Note</span> <span class="k">fails</span> { <span class="t">ApiError</span> }
+
+    <span class="a">@http.patch</span>(path: <span class="s">"/notes/{id}"</span>)
+    <span class="k">fn</span> <span class="f">mark_done</span>(id: u64) -&gt; <span class="t">Note</span> <span class="k">fails</span> { <span class="t">ApiError</span> }
+
+    <span class="a">@http.delete</span>(path: <span class="s">"/notes/{id}"</span>)
+    <span class="k">fn</span> <span class="f">remove</span>(id: u64) -&gt; () <span class="k">fails</span> { <span class="t">ApiError</span> }
+}
+
+<span class="k">impl</span> http.<span class="t">Status</span> <span class="k">for</span> <span class="t">ApiError</span> {
+    <span class="k">fn</span> <span class="f">status</span>(e: <span class="k">Self</span>) -&gt; u16 {
+        <span class="k">match</span> e {
+            .<span class="t">NotFound</span> =&gt; <span class="n">404</span>,
+            .<span class="t">EmptyText</span> =&gt; <span class="n">422</span>,
+        }
+    }
+}
+
+<span class="k">pub</span> layer <span class="t">Notes</span>.<span class="t">Memory</span>: <span class="t">Notes</span> {
+    <span class="k">let</span> items: std.sync.<span class="t">Shared</span>&lt;std.sync.<span class="t">Mutex</span>&lt;<span class="t">Vec</span>&lt;<span class="t">Note</span>&gt;&gt;&gt; = std.sync.<span class="t">Shared</span>.new_mutex&lt;<span class="t">Vec</span>&lt;<span class="t">Note</span>&gt;&gt;([])
+
+    <span class="k">fn</span> <span class="f">list</span>() -&gt; <span class="t">Vec</span>&lt;<span class="t">Note</span>&gt; { std.sync.<span class="t">Shared</span>.<span class="f">with_mutex</span>(items, { xs =&gt; xs.<span class="f">clone</span>() }) }
+
+    <span class="k">fn</span> <span class="f">get</span>(id: u64) -&gt; <span class="t">Note</span> <span class="k">fails</span> { <span class="t">ApiError</span> } {
+        <span class="k">let</span> found = std.sync.<span class="t">Shared</span>.<span class="f">with_mutex</span>(items, { xs =&gt; xs.<span class="f">find</span>({ n =&gt; n.id == id }) })
+        found ?? <span class="k">fail</span> .<span class="t">NotFound</span>
+    }
+
+    <span class="k">fn</span> <span class="f">add</span>(draft: <span class="t">Note</span>.<span class="t">Draft</span>) -&gt; <span class="t">Note</span> <span class="k">fails</span> { <span class="t">ApiError</span> } {
+        <span class="k">if</span> draft.text.<span class="f">trim</span>().<span class="f">is_empty</span>() { <span class="k">fail</span> .<span class="t">EmptyText</span> }
+        std.sync.<span class="t">Shared</span>.<span class="f">with_mutex</span>(items, { <span class="k">mut</span> xs =&gt;
+            <span class="k">let</span> made = <span class="t">Note</span> { id: xs.<span class="f">len</span>() + <span class="n">1</span>, text: draft.text.<span class="f">trim</span>().<span class="f">clone</span>(), done: <span class="k">false</span> }
+            xs.<span class="f">push</span>(made.<span class="f">clone</span>())
+            made
+        })
+    }
+
+    <span class="k">fn</span> <span class="f">mark_done</span>(id: u64) -&gt; <span class="t">Note</span> <span class="k">fails</span> { <span class="t">ApiError</span> } {
+        std.sync.<span class="t">Shared</span>.<span class="f">with_mutex</span>(items, { <span class="k">mut</span> xs =&gt;
+            <span class="k">let</span> i = xs.<span class="f">find_index</span>({ n =&gt; n.id == id }) ?? <span class="k">fail</span> .<span class="t">NotFound</span>
+            xs[i].done = <span class="k">true</span>
+            xs[i].<span class="f">clone</span>()
+        })
+    }
+
+    <span class="k">fn</span> <span class="f">remove</span>(id: u64) -&gt; () <span class="k">fails</span> { <span class="t">ApiError</span> } {
+        std.sync.<span class="t">Shared</span>.<span class="f">with_mutex</span>(items, { <span class="k">mut</span> xs =&gt;
+            <span class="k">let</span> i = xs.<span class="f">find_index</span>({ n =&gt; n.id == id }) ?? <span class="k">fail</span> .<span class="t">NotFound</span>
+            xs.<span class="f">retain</span>({ n =&gt; n.id != id })
+        })
+    }
+}
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">main</span>() -&gt; u8 <span class="k">needs</span> { std.sys.<span class="t">Host</span> } {
+    <span class="k">provide</span> { <span class="t">Notes</span>.<span class="t">Memory</span>, <span class="t">Notes</span>.<span class="t">Http</span>.<span class="t">App</span> } {
+        std.sys.<span class="t">Stdio</span>.<span class="f">eprintln</span>(<span class="s">"listening on http://localhost:8080/notes"</span>)
+        <span class="k">try</span> {
+            http.<span class="f">serve</span>(<span class="n">8080</span>)?
+            <span class="n">0</span>
+        } <span class="k">catch</span> {
+            std.sys.<span class="t">IoError</span> { .. } =&gt; <span class="n">1</span>,
+            conflict =&gt; <span class="n">2</span>,
+        }
+    }
+}
+
+<span class="k">test</span> <span class="s">"create, read, finish and delete"</span> {
+    <span class="k">provide</span> { <span class="t">Notes</span>.<span class="t">Memory</span>, <span class="t">Notes</span>.<span class="t">Http</span>.<span class="t">App</span>, http.<span class="t">Call</span>.<span class="t">Loopback</span> } {
+        <span class="k">let</span> api = <span class="t">Notes</span>.<span class="t">Http</span>.<span class="t">Client</span> { base: <span class="s">"http://local"</span> }
+        <span class="k">let</span> made = api.<span class="f">add</span>(<span class="t">Note</span>.<span class="t">Draft</span> { text: <span class="s">"buy rum"</span> })?
+        <span class="k">assert</span> made.id == <span class="n">1</span> &amp;&amp; !made.done
+        <span class="k">assert</span> api.<span class="f">get</span>(made.id)? == made
+        <span class="k">let</span> done = api.<span class="f">mark_done</span>(made.id)?
+        <span class="k">assert</span> done.done
+        api.<span class="f">add</span>(<span class="t">Note</span>.<span class="t">Draft</span> { text: <span class="s">"fix sail"</span> })?
+        <span class="k">assert</span> api.<span class="f">list</span>()?.<span class="f">len</span>() == <span class="n">2</span>
+        api.<span class="f">remove</span>(made.id)?
+        <span class="k">let</span> left = api.<span class="f">list</span>()?
+        <span class="k">assert</span> left.<span class="f">len</span>() == <span class="n">1</span> &amp;&amp; left[<span class="n">0</span>].text == <span class="s">"fix sail"</span>
+    }
+}
+
+<span class="k">test</span> <span class="s">"missing note and empty text fail"</span> {
+    <span class="k">provide</span> { <span class="t">Notes</span>.<span class="t">Memory</span>, <span class="t">Notes</span>.<span class="t">Http</span>.<span class="t">App</span>, http.<span class="t">Call</span>.<span class="t">Loopback</span> } {
+        <span class="k">let</span> api = <span class="t">Notes</span>.<span class="t">Http</span>.<span class="t">Client</span> { base: <span class="s">"http://local"</span> }
+        <span class="k">let</span> missing: <span class="t">Option</span>&lt;<span class="t">Note</span>&gt; = <span class="k">try</span> api.<span class="f">get</span>(<span class="n">99</span>)
+        <span class="k">assert</span> missing.<span class="f">is_none</span>()
+        <span class="k">let</span> empty: <span class="t">Option</span>&lt;<span class="t">Note</span>&gt; = <span class="k">try</span> api.<span class="f">add</span>(<span class="t">Note</span>.<span class="t">Draft</span> { text: <span class="s">"   "</span> })
+        <span class="k">assert</span> empty.<span class="f">is_none</span>()
+        <span class="k">let</span> gone: <span class="t">Option</span>&lt;()&gt; = <span class="k">try</span> api.<span class="f">remove</span>(<span class="n">42</span>)
+        <span class="k">assert</span> gone.<span class="f">is_none</span>()
+    }
+}
+
+<span class="k">test</span> <span class="s">"notes travel as JSON"</span> {
+    <span class="k">let</span> n = <span class="t">Note</span> { id: <span class="n">7</span>, text: <span class="s">"buy rum"</span>, done: <span class="k">false</span> }
+    <span class="k">let</span> text = std.json.<span class="f">encode</span>(n)
+    <span class="k">assert</span> text == <span class="s">"{\"id\":7,\"text\":\"buy rum\",\"done\":false}"</span>
+    <span class="k">assert</span> std.json.decode&lt;<span class="t">Note</span>&gt;(text)? == n
+}</code></pre></div>
+<h2 id="keep-going">Keep going</h2>
+<p>If you use an AI coding agent, the free <strong>Blood AGENTS.md Lite</strong> gives it the Blood rules it tends to get wrong: <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">download it free</a>.</p>
+<p><strong>Blood Starter Templates</strong> (USD 12) includes a tested JSON HTTP service to start from: <a href="https://whop.com/checkout/plan_LVd5EaOacVzd5">Blood Starter Templates</a>. The <strong>Blood Recipes / Cookbook</strong> (USD 11) has 52 tested recipes, including JSON and HTTP: <a href="https://whop.com/checkout/plan_E7XwVm8mVbmic">Blood Cookbook</a>. Both are in the <strong>Blood Everything Bundle</strong> (USD 29): <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a>.</p>
+<hr>
+<p><em>Unofficial. Not affiliated with Anomaly or the Blood team. Targets Blood v0.0.25, which is pre-alpha. Disclosure: The Drunk Kraken sells unofficial Blood learning material.</em></p><aside class="cta">
+<p class="cta-title">Keep going</p>
+<p>Get the free <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Blood AGENTS.md Lite</a>, a short rules file that stops AI coding agents from writing Rust-flavored Blood. Want the full set? The <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a> has every unofficial Blood pack.</p>
+<p class="cta-links"><a class="btn" href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Free AGENTS.md Lite</a> <a class="btn alt" href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Everything Bundle</a></p>
+<p class="small">More free material: <a href="https://github.com/drunk-kraken/awesome-blood">awesome-blood on GitHub</a>.</p>
+</aside><nav class="prevnext" aria-label="Previous and next"><a rel="prev" href="/blood-by-example/tutorials/blood-vs-rust/">← Blood vs Rust: What Changes When You Move from Rust to Blood (unofficial)</a><a rel="next" href="/blood-by-example/tutorials/ai-coding-agents-with-blood/">Using AI Coding Agents with Blood: Make Claude, Cursor and Copilot Write Code That Compiles (unofficial) →</a></nav>
+</main>
+<footer class="site"><div class="wrap">
+<p>Unofficial. Not affiliated with Anomaly or the Blood team. By The Drunk Kraken.</p>
+<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.25 (pre-alpha).</p>
+</div></footer>
+</body>
+</html>

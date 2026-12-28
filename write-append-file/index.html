@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Write and append to a file in Blood · Blood by Example (unofficial)</title>
+<meta name="description" content="std.sys.write_text replaces a file. To append, read the old content if the file exists and write the combined text.">
+<link rel="canonical" href="https://drunk-kraken.github.io/blood-by-example/write-append-file/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Write and append to a file in Blood · Blood by Example (unofficial)">
+<meta property="og:description" content="std.sys.write_text replaces a file. To append, read the old content if the file exists and write the combined text.">
+<meta property="og:url" content="https://drunk-kraken.github.io/blood-by-example/write-append-file/">
+<meta property="og:site_name" content="Blood by Example (unofficial)">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#F5F6F6">
+<link rel="icon" href="/blood-by-example/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/blood-by-example/assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="brand" href="/blood-by-example/">Blood by Example <span>(unofficial)</span></a>
+<nav><a href="/blood-by-example/">Examples</a> <a href="/blood-by-example/tutorials/">Tutorials</a> <a href="https://github.com/drunk-kraken/awesome-blood">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<p class="crumb"><a href="/blood-by-example/">Blood by Example</a> / Example 17 of 37</p>
+<h1>Write and append to a file in Blood</h1>
+<p>std.sys.write_text replaces a file. To append, read the old content if the file exists and write the combined text.</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">pub</span> <span class="k">fn</span> <span class="f">append_line</span>(path: str, line: str) <span class="k">needs</span> { std.sys.<span class="t">Fs</span> } <span class="k">fails</span> { std.sys.<span class="t">IoError</span>, std.<span class="t">Malformed</span> } {
+    <span class="k">let</span> old = <span class="k">if</span> std.sys.<span class="t">Fs</span>.<span class="f">exists</span>(path)? { std.sys.<span class="t">Fs</span>.<span class="f">read_text</span>(path)? } <span class="k">else</span> { <span class="s">""</span> }
+    std.sys.<span class="f">write_text</span>(path, <span class="s">"${old}${line}\n"</span>)?
+}</code></pre></div>
+<h2 id="checked-by">Checked by</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">test</span> <span class="s">"append creates and extends"</span> {
+    <span class="k">provide</span> { std.sys.<span class="t">MemFs</span> } {
+        <span class="f">append_line</span>(<span class="s">"log.txt"</span>, <span class="s">"one"</span>)?
+        <span class="f">append_line</span>(<span class="s">"log.txt"</span>, <span class="s">"two"</span>)?
+        <span class="k">assert</span> <span class="f">read</span>(<span class="s">"log.txt"</span>)? == <span class="s">"one\ntwo\n"</span>
+    }
+}</code></pre></div>
+<h2 id="result">Result</h2>
+<p>Appending "one" and "two" produces "one\ntwo\n".</p><aside class="cta">
+<p class="cta-title">Keep going</p>
+<p>Get the free <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Blood AGENTS.md Lite</a>, a short rules file that stops AI coding agents from writing Rust-flavored Blood. Want the full set? The <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a> has every unofficial Blood pack.</p>
+<p class="cta-links"><a class="btn" href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Free AGENTS.md Lite</a> <a class="btn alt" href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Everything Bundle</a></p>
+<p class="small">More free material: <a href="https://github.com/drunk-kraken/awesome-blood">awesome-blood on GitHub</a>.</p>
+</aside><nav class="prevnext" aria-label="Previous and next"><a rel="prev" href="/blood-by-example/read-file/">← Read a text file in Blood</a><a rel="next" href="/blood-by-example/list-directory/">List files in a directory in Blood →</a></nav>
+</main>
+<footer class="site"><div class="wrap">
+<p>Unofficial. Not affiliated with Anomaly or the Blood team. By The Drunk Kraken.</p>
+<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.25 (pre-alpha).</p>
+</div></footer>
+</body>
+</html>

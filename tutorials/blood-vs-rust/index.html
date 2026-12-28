@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blood vs Rust: What Changes When You Move from Rust to Blood (unofficial) · Blood by Example (unofficial)</title>
+<meta name="description" content="A side-by-side Blood vs Rust comparison: mutability, imports, strings, Option, errors, iterators, ownership and testing, with Blood samples compiled on…">
+<link rel="canonical" href="https://drunk-kraken.github.io/blood-by-example/tutorials/blood-vs-rust/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Blood vs Rust: What Changes When You Move from Rust to Blood (unofficial) · Blood by Example (unofficial)">
+<meta property="og:description" content="A side-by-side Blood vs Rust comparison: mutability, imports, strings, Option, errors, iterators, ownership and testing, with Blood samples compiled on…">
+<meta property="og:url" content="https://drunk-kraken.github.io/blood-by-example/tutorials/blood-vs-rust/">
+<meta property="og:site_name" content="Blood by Example (unofficial)">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#F5F6F6">
+<link rel="icon" href="/blood-by-example/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/blood-by-example/assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="brand" href="/blood-by-example/">Blood by Example <span>(unofficial)</span></a>
+<nav><a href="/blood-by-example/">Examples</a> <a href="/blood-by-example/tutorials/">Tutorials</a> <a href="https://github.com/drunk-kraken/awesome-blood">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<p class="crumb"><a href="/blood-by-example/">Blood by Example</a> / <a href="/blood-by-example/tutorials/">Tutorials</a></p>
+<h1>Blood vs Rust: What Changes When You Move from Rust to Blood</h1>
+<p>Blood looks familiar if you write Rust. It has ownership, no garbage collector, enums, pattern matching, traits and derives. Then you type your first lines and the compiler rejects <code>let mut</code>, <code>Some(x)</code> and <code>std::...</code>. This article compares the two languages on the points where Rust habits break, using small programs that do the same thing in both.</p>
+<p>How this was checked: every Blood sample below comes from one file whose six tests pass on Blood v0.0.25. The Rust equivalents were compiled and run with rustc 1.85.1. The compiler messages quoted for mistakes come from Blood v0.0.25 itself. Blood is pre-alpha and changes often, so treat this as a snapshot.</p>
+<p><em>Unofficial comparison by The Drunk Kraken. Not affiliated with Anomaly or the Blood team.</em></p>
+<h2 id="at-a-glance">At a glance</h2>
+<div class="table"><table><thead><tr><th>Topic</th><th>Rust</th><th>Blood v0.0.25</th></tr></thead><tbody><tr><td>Mutable local</td><td><code>let mut n = 0;</code></td><td><code>let n: u64 = 0</code></td></tr><tr><td>Paths</td><td><code>std::num::...</code>, <code>use</code></td><td>no imports, <code>std.num.parse_i64</code></td></tr><tr><td>Strings</td><td><code>String</code>, <code>&amp;str</code>, <code>format!</code></td><td>one <code>str</code>, <code>"$name"</code></td></tr><tr><td>Concatenation</td><td><code>+</code>, <code>push_str</code></td><td>no <code>+</code>; interpolate or <code>push</code></td></tr><tr><td>Option value</td><td><code>Some(x)</code></td><td><code>.Some(x)</code></td></tr><tr><td>Errors</td><td><code>Result&lt;T, E&gt;</code>, <code>?</code></td><td><code>fails { E }</code>, <code>fail</code>, <code>?</code>, <code>??</code></td></tr><tr><td>Casts</td><td><code>x as u64</code></td><td><code>x.to_u64()</code></td></tr><tr><td>Iterators</td><td><code>xs.iter().map(|x| ...)</code></td><td><code>xs.map { x =&gt; ... }</code></td></tr><tr><td>Lifetimes</td><td><code>'a</code> annotations</td><td>none</td></tr><tr><td>Side effects</td><td>implicit</td><td><code>needs { std.sys.Fs }</code></td></tr><tr><td>Statement end</td><td><code>;</code></td><td>line break</td></tr></tbody></table></div>
+<h2 id="1-mutability">1. Mutability</h2>
+<p>Rust:</p>
+<div class="code"><span class="lang">rust</span><pre><code class="language-rust"><span class="k">fn</span> <span class="f">counter</span>() -&gt; u64 {
+    <span class="k">let</span> <span class="k">mut</span> n: u64 = <span class="n">0</span>;
+    n += <span class="n">1</span>;
+    n
+}</code></pre></div>
+<p>Blood:</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">pub</span> <span class="k">fn</span> <span class="f">counter</span>() -&gt; u64 {
+    <span class="k">let</span> n: u64 = <span class="n">0</span>
+    n += <span class="n">1</span>
+    n
+}</code></pre></div>
+<p>In Blood, locals are mutable until they are borrowed. If you write <code>let mut n: u64 = 0</code>, the compiler answers: <em><code>let mut</code> was removed; write <code>let</code> instead (locals are mutable until borrowed)</em>.</p>
+<h2 id="2-no-imports-dotted-paths">2. No imports, dotted paths</h2>
+<p>Rust code usually starts with <code>use</code> declarations and writes paths with <code>::</code>. Blood has no imports at all. Library functions are called by their full path with dots: <code>std.text.join</code>, <code>std.num.parse_u64</code>, <code>std.sys.Fs.read_text</code>. A few common names such as <code>Vec</code>, <code>Option</code>, <code>Map</code> and <code>Eq</code> are in the prelude and can be written bare.</p>
+<p>Writing <code>std::num::parse_i64(tok)?</code> gives <em>a path uses dots: <code>std.num.parse_i64</code></em>.</p>
+<h2 id="3-strings">3. Strings</h2>
+<p>Rust:</p>
+<div class="code"><span class="lang">rust</span><pre><code class="language-rust"><span class="k">fn</span> <span class="f">shout</span>(name: &amp;str) -&gt; <span class="t">String</span> {
+    format!(<span class="s">"ahoy, {}"</span>, name).<span class="f">to_uppercase</span>()
+}</code></pre></div>
+<p>Blood:</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">pub</span> <span class="k">fn</span> <span class="f">shout</span>(name: str) -&gt; str {
+    <span class="k">let</span> s = <span class="s">"ahoy, $name"</span>
+    s.<span class="f">upper</span>()
+}</code></pre></div>
+<p>Blood has one string type, <code>str</code>, instead of the <code>String</code>/<code>&amp;str</code> pair. Interpolation is part of the string syntax: <code>"$name"</code>, or <code>"${user.name}"</code> for expressions. There is no <code>format!</code> macro; writing <code>format!("{} {}", a, b)</code> fails with <em>unbound name: format</em>, and the hint tells you to write the values into the string itself.</p>
+<p><code>+</code> does not concatenate. <code>"ahoy, " + name</code> fails with <em><code>str</code> has no <code>+</code>: interpolate, or append to an owned copy</em>.</p>
+<h2 id="4-option">4. Option</h2>
+<p>Rust:</p>
+<div class="code"><span class="lang">rust</span><pre><code class="language-rust"><span class="k">fn</span> <span class="f">first_even</span>(xs: &amp;[u64]) -&gt; <span class="t">Option</span>&lt;u64&gt; {
+    xs.<span class="f">iter</span>().<span class="f">copied</span>().<span class="f">find</span>(|x| x % <span class="n">2</span> == <span class="n">0</span>)
+}</code></pre></div>
+<p>Blood:</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">pub</span> <span class="k">fn</span> <span class="f">first_even</span>(xs: <span class="t">Vec</span>&lt;u64&gt;) -&gt; <span class="t">Option</span>&lt;u64&gt; {
+    xs.<span class="f">find</span>({ x =&gt; x % <span class="n">2</span> == <span class="n">0</span> })
+}</code></pre></div>
+<p><code>Option</code> exists in both, but Blood writes its values with a leading dot: <code>.Some(4)</code> and <code>.None</code>. <code>Some(xs[0])</code> fails with <em>unbound name: Some</em>, followed by the hint <em><code>Some(x)</code> is <code>.Some(x)</code></em>.</p>
+<p>Notice also that Blood takes <code>Vec&lt;u64&gt;</code> directly. Parameters are borrowed by default, so there is no need to write a slice type for a read-only list.</p>
+<h2 id="5-errors">5. Errors</h2>
+<p>Rust returns errors as values:</p>
+<div class="code"><span class="lang">rust</span><pre><code class="language-rust"><span class="k">fn</span> <span class="f">sum_text</span>(text: &amp;str) -&gt; <span class="t">Result</span>&lt;i64, std::num::<span class="t">ParseIntError</span>&gt; {
+    <span class="k">let</span> <span class="k">mut</span> t = <span class="n">0</span>;
+    <span class="k">for</span> tok <span class="k">in</span> text.<span class="f">split_whitespace</span>() {
+        t += tok.parse::&lt;i64&gt;()?;
+    }
+    <span class="f">Ok</span>(t)
+}</code></pre></div>
+<p>Blood declares them:</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">pub</span> <span class="k">fn</span> <span class="f">sum_text</span>(text: str) -&gt; i64 <span class="k">fails</span> { std.<span class="t">Malformed</span>, std.<span class="t">Overflow</span> } {
+    <span class="k">let</span> total: i64 = <span class="n">0</span>
+    <span class="k">for</span> tok <span class="k">in</span> text.<span class="f">split_whitespace</span>() {
+        total += std.num.<span class="f">parse_i64</span>(tok)?
+    }
+    total
+}</code></pre></div>
+<p>The <code>?</code> operator will feel familiar: it passes a failure to the caller. The difference is where the error lives. In Rust it is part of the return type. In Blood it is listed in the <code>fails</code> clause, and the success value is returned directly. Blood adds <code>??</code> for defaults (<code>parse_port(text) ?? 8080</code>) and <code>try { ... } catch { ... }</code> for handling errors by case. You can define your own errors as enums.</p>
+<h2 id="6-iterators-and-closures">6. Iterators and closures</h2>
+<p>Rust:</p>
+<div class="code"><span class="lang">rust</span><pre><code class="language-rust"><span class="k">fn</span> <span class="f">doubled</span>(xs: &amp;[u64]) -&gt; <span class="t">Vec</span>&lt;u64&gt; {
+    xs.<span class="f">iter</span>().<span class="f">map</span>(|x| x * <span class="n">2</span>).<span class="f">collect</span>()
+}</code></pre></div>
+<p>Blood:</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">pub</span> <span class="k">fn</span> <span class="f">doubled</span>(xs: <span class="t">Vec</span>&lt;u64&gt;) -&gt; <span class="t">Vec</span>&lt;u64&gt; {
+    xs.map { x =&gt; x * <span class="n">2</span> }
+}</code></pre></div>
+<p>Blood has no <code>.iter()</code> on <code>Vec</code>. The methods <code>map</code>, <code>filter</code>, <code>fold</code> and <code>find</code> are called on the list itself, and closures use <code>{ x =&gt; ... }</code> syntax. <code>xs.iter().map(|x| x * 2)</code> fails with <em>no method <code>.iter</code> on <code>std.Vec&lt;u64&gt;</code></em>. For loops, <code>for x in xs</code> walks a list directly.</p>
+<h2 id="7-ownership-without-lifetimes">7. Ownership without lifetimes</h2>
+<p>Both languages track ownership at compile time and have no garbage collector. The visible difference is syntax.</p>
+<p>In Rust, references are written <code>&amp;T</code> and <code>&amp;mut T</code>, and functions that return references sometimes need lifetime annotations.</p>
+<p>In Blood, the access mode is part of the parameter and is repeated at the call site:</p>
+<ul><li><code>x: T</code> borrows for reading.</li><li><code>mut x: T</code> borrows for writing; the call is <code>f(mut x)</code>.</li><li><code>move x: T</code> takes ownership; the call is <code>f(move x)</code>.</li></ul>
+<p>There are no lifetime parameters. The checker works out where a borrowed view came from. Values that are not <code>Copy</code> are moved, and <code>.clone()</code> makes an explicit copy. Blood's README notes that the ownership checker still has known gaps, which fits a pre-alpha language.</p>
+<h2 id="8-casts-and-conversions">8. Casts and conversions</h2>
+<p>Rust uses <code>as</code>: <code>x as u64</code>. Blood has no <code>as</code>; you call a conversion method such as <code>x.to_u64()</code>. Conversions never trap, but a value that does not fit wraps, so clamp first when that matters: <code>std.num.max(n, 0).to_u64()</code>.</p>
+<h2 id="9-effects-and-testing">9. Effects and testing</h2>
+<p>This is where Blood differs most in day-to-day code. A function that reads files says so:</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">pub</span> <span class="k">fn</span> <span class="f">page_size</span>() -&gt; u64 <span class="k">needs</span> { std.sys.<span class="t">Fs</span> } {
+    <span class="k">let</span> text = std.sys.<span class="t">Fs</span>.<span class="f">read_text</span>(<span class="s">"page_size.txt"</span>) ?? <span class="s">""</span>
+    std.num.<span class="f">parse_u64</span>(text.<span class="f">trim</span>()) ?? <span class="n">25</span>
+}
+
+<span class="k">test</span> <span class="s">"page size from memory"</span> {
+    <span class="k">provide</span> { std.sys.<span class="t">MemFs</span> } {
+        std.sys.<span class="f">write_text</span>(<span class="s">"page_size.txt"</span>, <span class="s">"50\n"</span>)?
+        <span class="k">assert</span> <span class="f">page_size</span>() == <span class="n">50</span>
+    }
+}</code></pre></div>
+<p>In Rust you would usually inject a trait object or a generic reader to make this testable. In Blood the file system is a service, and <code>provide { std.sys.MemFs }</code> replaces it with an in-memory version for the test. The same pattern covers captured standard output, a test environment and a deterministic task scheduler.</p>
+<p>Tests themselves look similar: <code>test "name" { assert ... }</code> in Blood, <code>#[test]</code> functions in Rust. Blood also has property-based testing built in.</p>
+<h2 id="10-tooling">10. Tooling</h2>
+<div class="table"><table><thead><tr><th>Task</th><th>Rust</th><th>Blood</th></tr></thead><tbody><tr><td>New project</td><td><code>cargo new</code></td><td><code>blood new</code></td></tr><tr><td>Check</td><td><code>cargo check</code></td><td><code>blood check</code></td></tr><tr><td>Test</td><td><code>cargo test</code></td><td><code>blood test</code></td></tr><tr><td>Run</td><td><code>cargo run</code></td><td><code>blood run</code></td></tr><tr><td>Docs</td><td>docs.rs, <code>rustup doc</code></td><td><code>blood guide</code>, <code>blood map --sig</code></td></tr></tbody></table></div>
+<p>Blood emphasizes incremental checks: <code>blood check</code> reuses earlier results, and <code>blood test</code> skips tests whose results cannot have changed.</p>
+<h2 id="which-one-should-you-use">Which one should you use?</h2>
+<p>For production systems today, Rust has a stable language, a huge ecosystem and years of hardening. Blood is pre-alpha, promises no backward compatibility before 1.0, and its own README says its cryptography and TLS are unaudited and not for production.</p>
+<p>Blood is interesting if you want to explore a language designed around fast incremental checks, explicit effects and built-in testing, or if you simply enjoy learning new systems languages early. The two are close enough that Rust experience helps, as long as you let the compiler correct the habits above.</p>
+<h2 id="the-blood-comparison-file">The Blood comparison file</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="c">// Blood side of the "Blood vs Rust" comparison. Unofficial, by The Drunk Kraken.</span>
+<span class="k">namespace</span> vsrust
+
+<span class="c">// Variables are mutable by default; there is no "let mut".</span>
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">counter</span>() -&gt; u64 {
+    <span class="k">let</span> n: u64 = <span class="n">0</span>
+    n += <span class="n">1</span>
+    n
+}
+
+<span class="c">// No imports: dotted paths. No "+", interpolation or push.</span>
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">shout</span>(name: str) -&gt; str {
+    <span class="k">let</span> s = <span class="s">"ahoy, $name"</span>
+    s.<span class="f">upper</span>()
+}
+
+<span class="c">// Option values carry a leading dot.</span>
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">first_even</span>(xs: <span class="t">Vec</span>&lt;u64&gt;) -&gt; <span class="t">Option</span>&lt;u64&gt; {
+    xs.<span class="f">find</span>({ x =&gt; x % <span class="n">2</span> == <span class="n">0</span> })
+}
+
+<span class="c">// Errors are declared with "fails" and propagated with "?".</span>
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">sum_text</span>(text: str) -&gt; i64 <span class="k">fails</span> { std.<span class="t">Malformed</span>, std.<span class="t">Overflow</span> } {
+    <span class="k">let</span> total: i64 = <span class="n">0</span>
+    <span class="k">for</span> tok <span class="k">in</span> text.<span class="f">split_whitespace</span>() {
+        total += std.num.<span class="f">parse_i64</span>(tok)?
+    }
+    total
+}
+
+<span class="c">// Closures go straight into the call.</span>
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">doubled</span>(xs: <span class="t">Vec</span>&lt;u64&gt;) -&gt; <span class="t">Vec</span>&lt;u64&gt; {
+    xs.map { x =&gt; x * <span class="n">2</span> }
+}
+
+<span class="c">// Host access is a declared service, replaceable in tests.</span>
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">page_size</span>() -&gt; u64 <span class="k">needs</span> { std.sys.<span class="t">Fs</span> } {
+    <span class="k">let</span> text = std.sys.<span class="t">Fs</span>.<span class="f">read_text</span>(<span class="s">"page_size.txt"</span>) ?? <span class="s">""</span>
+    std.num.<span class="f">parse_u64</span>(text.<span class="f">trim</span>()) ?? <span class="n">25</span>
+}
+
+<span class="k">test</span> <span class="s">"counts"</span> { <span class="k">assert</span> <span class="f">counter</span>() == <span class="n">1</span> }
+<span class="k">test</span> <span class="s">"shouts"</span> { <span class="k">assert</span> <span class="f">shout</span>(<span class="s">"crew"</span>) == <span class="s">"AHOY, CREW"</span> }
+<span class="k">test</span> <span class="s">"first even"</span> {
+    <span class="k">assert</span> <span class="f">first_even</span>([<span class="n">1</span>, <span class="n">3</span>, <span class="n">4</span>]) == .<span class="f">Some</span>(<span class="n">4</span>)
+    <span class="k">assert</span> <span class="f">first_even</span>([<span class="n">1</span>, <span class="n">3</span>]).<span class="f">is_none</span>()
+}
+<span class="k">test</span> <span class="s">"sum text"</span> {
+    <span class="k">assert</span> <span class="f">sum_text</span>(<span class="s">"1 2 3"</span>)? == <span class="n">6</span>
+    <span class="k">let</span> bad: <span class="t">Option</span>&lt;i64&gt; = <span class="k">try</span> <span class="f">sum_text</span>(<span class="s">"1 x"</span>)
+    <span class="k">assert</span> bad.<span class="f">is_none</span>()
+}
+<span class="k">test</span> <span class="s">"doubles every item"</span> { <span class="k">assert</span> <span class="f">doubled</span>([<span class="n">1</span>, <span class="n">2</span>]) == [<span class="n">2</span>, <span class="n">4</span>] }
+<span class="k">test</span> <span class="s">"page size from memory"</span> {
+    <span class="k">provide</span> { std.sys.<span class="t">MemFs</span> } {
+        std.sys.<span class="f">write_text</span>(<span class="s">"page_size.txt"</span>, <span class="s">"50\n"</span>)?
+        <span class="k">assert</span> <span class="f">page_size</span>() == <span class="n">50</span>
+    }
+}</code></pre></div>
+<h2 id="keep-going">Keep going</h2>
+<p>The free <strong>Blood AGENTS.md Lite</strong> is a short list of Blood rules, including the Rust habits above, that you can put in a project for your coding agent: <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">get it free</a>.</p>
+<p>For the full mapping, the <strong>Blood Cheat Sheet for Rust Developers</strong> (USD 7) puts Rust and Blood side by side: <a href="https://whop.com/checkout/plan_fG5EIGqIBDe2W">Rust cheat sheet</a>. There are also guides for <a href="https://whop.com/checkout/plan_fqKehvRFXdwo4">Go developers</a> and <a href="https://whop.com/checkout/plan_7Qd9cQWQNlztj">TypeScript developers</a> (USD 7 each). The <strong>Blood Everything Bundle</strong> (USD 29) includes all of them plus templates, the cookbook and the AI Context Pack: <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a>.</p>
+<hr>
+<p><em>Unofficial. Not affiliated with Anomaly or the Blood team. Targets Blood v0.0.25, which is pre-alpha. Rust is a trademark of the Rust Foundation; this article is not affiliated with it either. Disclosure: The Drunk Kraken sells unofficial Blood learning material.</em></p><aside class="cta">
+<p class="cta-title">Keep going</p>
+<p>Get the free <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Blood AGENTS.md Lite</a>, a short rules file that stops AI coding agents from writing Rust-flavored Blood. Want the full set? The <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a> has every unofficial Blood pack.</p>
+<p class="cta-links"><a class="btn" href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Free AGENTS.md Lite</a> <a class="btn alt" href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Everything Bundle</a></p>
+<p class="small">More free material: <a href="https://github.com/drunk-kraken/awesome-blood">awesome-blood on GitHub</a>.</p>
+</aside><nav class="prevnext" aria-label="Previous and next"><a rel="prev" href="/blood-by-example/tutorials/build-a-cli-in-blood/">← Build a CLI in Blood: Flags, Files, Exit Codes and Tests (unofficial)</a><a rel="next" href="/blood-by-example/tutorials/blood-http-json-api/">Blood HTTP JSON API: Build and Test a REST Service in Blood (unofficial) →</a></nav>
+</main>
+<footer class="site"><div class="wrap">
+<p>Unofficial. Not affiliated with Anomaly or the Blood team. By The Drunk Kraken.</p>
+<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.25 (pre-alpha).</p>
+</div></footer>
+</body>
+</html>

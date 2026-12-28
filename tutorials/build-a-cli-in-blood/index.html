@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a CLI in Blood: Flags, Files, Exit Codes and Tests (unofficial) · Blood by Example (unofficial)</title>
+<meta name="description" content="Build a small command-line notes app in Blood step by step: typed flags with the cli package, file storage, custom errors, exit codes and tests that never…">
+<link rel="canonical" href="https://drunk-kraken.github.io/blood-by-example/tutorials/build-a-cli-in-blood/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Build a CLI in Blood: Flags, Files, Exit Codes and Tests (unofficial) · Blood by Example (unofficial)">
+<meta property="og:description" content="Build a small command-line notes app in Blood step by step: typed flags with the cli package, file storage, custom errors, exit codes and tests that never…">
+<meta property="og:url" content="https://drunk-kraken.github.io/blood-by-example/tutorials/build-a-cli-in-blood/">
+<meta property="og:site_name" content="Blood by Example (unofficial)">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#F5F6F6">
+<link rel="icon" href="/blood-by-example/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/blood-by-example/assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="brand" href="/blood-by-example/">Blood by Example <span>(unofficial)</span></a>
+<nav><a href="/blood-by-example/">Examples</a> <a href="/blood-by-example/tutorials/">Tutorials</a> <a href="https://github.com/drunk-kraken/awesome-blood">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<p class="crumb"><a href="/blood-by-example/">Blood by Example</a> / <a href="/blood-by-example/tutorials/">Tutorials</a></p>
+<h1>Build a CLI in Blood: Flags, Files, Exit Codes and Tests</h1>
+<p>Command-line tools are a good first real project in a new language. They touch argument parsing, files, text handling, errors and exit codes, and you can check every piece with a test. In this tutorial we build <code>logbook</code>, a tiny notes app:</p>
+<div class="code"><span class="lang">sh</span><pre><code class="language-sh">blood run -- add <span class="s">"buy rum"</span>
+blood run -- add <span class="s">"fix sail"</span> --tag ship
+blood run -- list
+blood run -- list --tag ship
+blood run -- count</code></pre></div>
+<p>Everything below was compiled, tested and run with Blood v0.0.25. Blood is pre-alpha, so later versions may rename things; when in doubt, <code>blood guide</code> and the compiler win.</p>
+<p><em>Unofficial tutorial by The Drunk Kraken. Not affiliated with Anomaly or the Blood team.</em></p>
+<h2 id="setup">Setup</h2>
+<div class="code"><span class="lang">sh</span><pre><code class="language-sh">blood <span class="k">new</span> logbook &amp;&amp; cd logbook</code></pre></div>
+<h2 id="how-a-cli-is-organized-in-blood">How a CLI is organized in Blood</h2>
+<p>The finished program has four layers: argument parsing with <code>cli</code>, pure logic such as <code>format_note</code>, file access declared with <code>needs { std.sys.Fs }</code>, and <code>main</code>, which prints results and turns errors into exit codes. Because effects show up in signatures, tests can replace the file system with <code>std.sys.MemFs</code> and never touch <code>logbook.txt</code>. Exit codes follow convention: 0 for success, 1 for a file error, 2 for bad input.</p>
+<h2 id="step-1-describe-the-arguments-as-a-struct">Step 1: describe the arguments as a struct</h2>
+<p>Blood's standard library includes a <code>cli</code> package. You describe the command line with a struct and derive <code>cli.Command</code>; the parser and the <code>--help</code> text are generated from it.</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="a">@derive</span>(cli.<span class="t">Command</span>)
+<span class="k">pub</span> <span class="k">struct</span> <span class="t">Args</span> {
+    <span class="a">@cli.Command</span>(positional: <span class="k">true</span>, help: <span class="s">"add, list or count"</span>)
+    command: str,
+    <span class="a">@cli.Command</span>(positional: <span class="k">true</span>, help: <span class="s">"Text of the note (for add)"</span>, <span class="k">default</span>: <span class="s">""</span>)
+    text: str,
+    <span class="a">@cli.Command</span>(short: <span class="s">"t"</span>, help: <span class="s">"Tag for the note, or filter when listing"</span>, <span class="k">default</span>: <span class="s">""</span>)
+    tag: str,
+}</code></pre></div>
+<ul><li><code>positional: true</code> makes a field take the next bare argument.</li><li><code>short: "t"</code> gives the flag a one-letter form, so <code>-t ship</code> and <code>--tag ship</code> both work.</li><li><code>default: ""</code> makes a field optional. Without it, <code>logbook list</code> would fail because no note text was given.</li></ul>
+<p>Running <code>blood run -- --help</code> prints:</p>
+<div class="code"><span class="lang">text</span><pre><code class="language-text">Usage: args [OPTIONS] &lt;COMMAND&gt; [TEXT]
+
+Arguments:
+  &lt;COMMAND&gt;  add, list or count
+  [TEXT]     Text of the note (for add) [default: ""]
+
+Options:
+  -t, --tag &lt;TAG&gt;  Tag for the note, or filter when listing [default: ""]
+  -h, --help       Print help</code></pre></div>
+<p>Parse with <code>cli.parse&lt;Args&gt;(std.os.args())</code>. It fails with a usage error when the arguments do not match, and <code>cli.report</code> prints that error and returns an exit code.</p>
+<h2 id="step-2-format-a-note">Step 2: format a note</h2>
+<p>A note is stored as one line. If it has a tag, the tag goes in front in brackets.</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">pub</span> <span class="k">fn</span> <span class="f">format_note</span>(text: str, tag: str) -&gt; str {
+    <span class="k">if</span> tag.<span class="f">is_empty</span>() { text.<span class="f">clone</span>() } <span class="k">else</span> { <span class="s">"[$tag] $text"</span> }
+}</code></pre></div>
+<p><code>if</code> is an expression, so it can be the body of the function. Parameters are borrowed by default, which is why the branches return owned copies with <code>.clone()</code> or build a new string with interpolation.</p>
+<h2 id="step-3-save-notes-to-a-file">Step 3: save notes to a file</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">pub</span> <span class="k">const</span> <span class="t">FILE</span>: str = <span class="s">"logbook.txt"</span>
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">add_note</span>(text: str, tag: str) -&gt; str <span class="k">needs</span> { std.sys.<span class="t">Fs</span> } <span class="k">fails</span> { <span class="t">CliError</span>, std.sys.<span class="t">IoError</span>, std.<span class="t">Malformed</span> } {
+    <span class="k">if</span> text.<span class="f">trim</span>().<span class="f">is_empty</span>() { <span class="k">fail</span> .<span class="t">EmptyNote</span> }
+    <span class="k">let</span> old = <span class="k">if</span> std.sys.<span class="t">Fs</span>.<span class="f">exists</span>(<span class="t">FILE</span>)? { std.sys.<span class="t">Fs</span>.<span class="f">read_text</span>(<span class="t">FILE</span>)? } <span class="k">else</span> { <span class="s">""</span> }
+    <span class="k">let</span> line = <span class="f">format_note</span>(text.<span class="f">trim</span>(), tag)
+    std.sys.<span class="f">write_text</span>(<span class="t">FILE</span>, <span class="s">"${old}${line}\n"</span>)?
+    <span class="s">"added: $line\n"</span>
+}</code></pre></div>
+<p>A few things to notice:</p>
+<ul><li>Constants need a type: <code>pub const FILE: str = "logbook.txt"</code>.</li><li>The function declares <code>needs { std.sys.Fs }</code>. Anything that calls it must also have file-system access, or provide a replacement.</li><li><code>std.sys.Fs.read_text</code> can fail with <code>std.sys.IoError</code> or <code>std.Malformed</code> (when the file is not UTF-8). Both are listed in <code>fails</code>, and <code>?</code> passes them up.</li><li>To append, the function reads the old content if the file exists and writes the combined text.</li></ul>
+<h2 id="step-4-read-notes-back">Step 4: read notes back</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">pub</span> <span class="k">fn</span> <span class="f">entries</span>(tag: str) -&gt; <span class="t">Vec</span>&lt;str&gt; <span class="k">needs</span> { std.sys.<span class="t">Fs</span> } <span class="k">fails</span> { std.sys.<span class="t">IoError</span>, std.<span class="t">Malformed</span> } {
+    <span class="k">if</span> !std.sys.<span class="t">Fs</span>.<span class="f">exists</span>(<span class="t">FILE</span>)? { <span class="k">return</span> [] }
+    <span class="k">let</span> out: <span class="t">Vec</span>&lt;str&gt; = []
+    <span class="k">for</span> line <span class="k">in</span> std.sys.<span class="t">Fs</span>.<span class="f">read_text</span>(<span class="t">FILE</span>)?.<span class="f">lines</span>() {
+        <span class="k">if</span> line.<span class="f">is_empty</span>() { <span class="k">continue</span> }
+        <span class="k">if</span> tag.<span class="f">is_empty</span>() || line.<span class="f">starts_with</span>(<span class="s">"[$tag] "</span>) { out.<span class="f">push</span>(line.<span class="f">clone</span>()) }
+    }
+    out
+}
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">list_notes</span>(tag: str) -&gt; str <span class="k">needs</span> { std.sys.<span class="t">Fs</span> } <span class="k">fails</span> { std.sys.<span class="t">IoError</span>, std.<span class="t">Malformed</span> } {
+    <span class="k">let</span> xs = <span class="f">entries</span>(tag)?
+    <span class="k">if</span> xs.<span class="f">is_empty</span>() { <span class="k">return</span> <span class="s">"no notes yet\n"</span> }
+    <span class="k">let</span> out = <span class="s">""</span>
+    <span class="k">let</span> n: u64 = <span class="n">1</span>
+    <span class="k">for</span> x <span class="k">in</span> xs {
+        out.<span class="f">push</span>(<span class="s">"$n. $x\n"</span>)
+        n += <span class="n">1</span>
+    }
+    out
+}</code></pre></div>
+<p><code>let out: Vec&lt;str&gt; = []</code> creates an empty list; the annotation tells Blood the element type. <code>let out = ""</code> creates an owned, growable string, and <code>out.push(...)</code> appends to it. The counter <code>n</code> is mutable because every <code>let</code> is.</p>
+<h2 id="step-5-dispatch-commands-with-custom-errors">Step 5: dispatch commands with custom errors</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="a">@derive</span>(<span class="t">Copy</span>, <span class="t">Eq</span>, <span class="t">Show</span>)
+<span class="k">pub</span> <span class="k">enum</span> <span class="t">CliError</span> { <span class="t">UnknownCommand</span>, <span class="t">EmptyNote</span> }
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">execute</span>(a: <span class="t">Args</span>) -&gt; str <span class="k">needs</span> { std.sys.<span class="t">Fs</span> } <span class="k">fails</span> { <span class="t">CliError</span>, std.sys.<span class="t">IoError</span>, std.<span class="t">Malformed</span> } {
+    <span class="k">match</span> a.command {
+        <span class="s">"add"</span> =&gt; <span class="f">add_note</span>(a.text, a.tag)?,
+        <span class="s">"list"</span> =&gt; <span class="f">list_notes</span>(a.tag)?,
+        <span class="s">"count"</span> =&gt; <span class="s">"${entries(a.tag)?.len()} notes\n"</span>,
+        _ =&gt; <span class="k">fail</span> .<span class="t">UnknownCommand</span>,
+    }
+}</code></pre></div>
+<p>Blood can match on strings, so the command name selects a branch directly. <code>match</code> must be exhaustive; <code>_</code> covers everything else. <code>CliError</code> is our own error type, an enum with two cases.</p>
+<h2 id="step-6-main-messages-and-exit-codes">Step 6: main, messages and exit codes</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">pub</span> <span class="k">fn</span> <span class="f">main</span>() -&gt; u8 <span class="k">needs</span> { std.sys.<span class="t">Env</span>, std.sys.<span class="t">Fs</span>, std.sys.<span class="t">Stdio</span> } {
+    <span class="k">try</span> {
+        <span class="k">let</span> a = cli.parse&lt;<span class="t">Args</span>&gt;(std.os.<span class="f">args</span>())?
+        std.sys.<span class="t">Stdio</span>.<span class="f">write_out</span>(<span class="f">execute</span>(a)?)?
+        <span class="n">0</span>
+    } <span class="k">catch</span> {
+        <span class="t">CliError</span>.<span class="t">UnknownCommand</span> =&gt; {
+            std.sys.<span class="t">Stdio</span>.<span class="f">eprintln</span>(<span class="s">"logbook: unknown command, use add, list or count"</span>)
+            <span class="n">2</span>
+        },
+        <span class="t">CliError</span>.<span class="t">EmptyNote</span> =&gt; {
+            std.sys.<span class="t">Stdio</span>.<span class="f">eprintln</span>(<span class="s">"logbook: the note is empty"</span>)
+            <span class="n">2</span>
+        },
+        std.sys.<span class="t">IoError</span> { .. } =&gt; <span class="n">1</span>,
+        std.<span class="t">Malformed</span> { .. } =&gt; <span class="n">1</span>,
+        usage =&gt; cli.<span class="f">report</span>(usage),
+    }
+}</code></pre></div>
+<p><code>main</code> returns a <code>u8</code>, which becomes the exit code. <code>try { ... } catch { ... }</code> handles every error that can come out of the block:</p>
+<ul><li>Our own errors print a helpful message on standard error and exit with 2.</li><li>File errors exit with 1.</li><li>Anything left, which here is a <code>cli</code> usage error, goes to <code>cli.report</code>.</li></ul>
+<p>When you match an enum error, name the variant, as in <code>CliError.UnknownCommand</code>. For struct errors such as <code>std.sys.IoError</code>, the pattern is <code>std.sys.IoError { .. }</code>.</p>
+<h2 id="step-7-test-without-touching-the-disk">Step 7: test without touching the disk</h2>
+<p>Because file access is a declared service, tests can swap in an in-memory file system:</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">test</span> <span class="s">"add then list"</span> {
+    <span class="k">provide</span> { std.sys.<span class="t">MemFs</span> } {
+        <span class="k">assert</span> <span class="f">execute</span>(cli.parse&lt;<span class="t">Args</span>&gt;([<span class="s">"add"</span>, <span class="s">"buy rum"</span>])?)? == <span class="s">"added: buy rum\n"</span>
+        <span class="f">execute</span>(cli.parse&lt;<span class="t">Args</span>&gt;([<span class="s">"add"</span>, <span class="s">"fix sail"</span>, <span class="s">"--tag"</span>, <span class="s">"ship"</span>])?)?
+        <span class="k">assert</span> <span class="f">execute</span>(cli.parse&lt;<span class="t">Args</span>&gt;([<span class="s">"list"</span>])?)? == <span class="s">"1. buy rum\n2. [ship] fix sail\n"</span>
+        <span class="k">assert</span> <span class="f">execute</span>(cli.parse&lt;<span class="t">Args</span>&gt;([<span class="s">"list"</span>, <span class="s">"-t"</span>, <span class="s">"ship"</span>])?)? == <span class="s">"1. [ship] fix sail\n"</span>
+        <span class="k">assert</span> <span class="f">execute</span>(cli.parse&lt;<span class="t">Args</span>&gt;([<span class="s">"count"</span>])?)? == <span class="s">"2 notes\n"</span>
+    }
+}
+
+<span class="k">test</span> <span class="s">"empty logbook"</span> {
+    <span class="k">provide</span> { std.sys.<span class="t">MemFs</span> } {
+        <span class="k">assert</span> <span class="f">execute</span>(cli.parse&lt;<span class="t">Args</span>&gt;([<span class="s">"list"</span>])?)? == <span class="s">"no notes yet\n"</span>
+    }
+}
+
+<span class="k">test</span> <span class="s">"errors"</span> {
+    <span class="k">provide</span> { std.sys.<span class="t">MemFs</span> } {
+        <span class="k">let</span> unknown: <span class="t">Option</span>&lt;str&gt; = <span class="k">try</span> <span class="f">execute</span>(cli.parse&lt;<span class="t">Args</span>&gt;([<span class="s">"burn"</span>])?)
+        <span class="k">assert</span> unknown.<span class="f">is_none</span>()
+        <span class="k">let</span> empty: <span class="t">Option</span>&lt;str&gt; = <span class="k">try</span> <span class="f">execute</span>(cli.parse&lt;<span class="t">Args</span>&gt;([<span class="s">"add"</span>])?)
+        <span class="k">assert</span> empty.<span class="f">is_none</span>()
+    }
+}</code></pre></div>
+<p><code>cli.parse</code> takes a list of strings, so tests pass arguments directly instead of running the program. <code>try expr</code> turns a failure into a value; when a call can fail in more than one way, annotate the result as <code>Option&lt;T&gt;</code>, which records only whether it failed.</p>
+<p>Run the tests:</p>
+<div class="code"><span class="lang">text</span><pre><code class="language-text">$ blood test
+ok listed=0 picked=3 executed=3 passed=3 failed=0 skipped=0 refused=0</code></pre></div>
+<h2 id="step-8-run-it-for-real">Step 8: run it for real</h2>
+<div class="code"><span class="lang">text</span><pre><code class="language-text">$ blood run -- add "buy rum"
+added: buy rum
+$ blood run -- add "fix sail" --tag ship
+added: [ship] fix sail
+$ blood run -- list
+1. buy rum
+2. [ship] fix sail
+$ blood run -- count
+2 notes
+$ blood run -- burn
+logbook: unknown command, use add, list or count
+$ echo $?
+2</code></pre></div>
+<p>To get a standalone binary, run <code>blood build</code>.</p>
+<h2 id="ideas-to-extend-it">Ideas to extend it</h2>
+<ul><li>Add a <code>done</code> command that rewrites a line with a check mark.</li><li>Store notes as JSON with <code>@derive(std.Json)</code> so tags and dates are structured.</li><li>Read notes from standard input with <code>std.sys.Stdio.read_in</code> when no text is given.</li><li>Add a <code>--file</code> option so each project can keep its own logbook.</li></ul>
+<h2 id="the-full-source">The full source</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="c">// logbook: a tiny notes CLI. Tutorial code, unofficial, by The Drunk Kraken.</span>
+<span class="c">// Try: blood run -- add "buy rum" --tag ship</span>
+<span class="k">namespace</span> logbook
+
+<span class="k">pub</span> <span class="k">const</span> <span class="t">FILE</span>: str = <span class="s">"logbook.txt"</span>
+
+<span class="a">@derive</span>(cli.<span class="t">Command</span>)
+<span class="k">pub</span> <span class="k">struct</span> <span class="t">Args</span> {
+    <span class="a">@cli.Command</span>(positional: <span class="k">true</span>, help: <span class="s">"add, list or count"</span>)
+    command: str,
+    <span class="a">@cli.Command</span>(positional: <span class="k">true</span>, help: <span class="s">"Text of the note (for add)"</span>, <span class="k">default</span>: <span class="s">""</span>)
+    text: str,
+    <span class="a">@cli.Command</span>(short: <span class="s">"t"</span>, help: <span class="s">"Tag for the note, or filter when listing"</span>, <span class="k">default</span>: <span class="s">""</span>)
+    tag: str,
+}
+
+<span class="a">@derive</span>(<span class="t">Copy</span>, <span class="t">Eq</span>, <span class="t">Show</span>)
+<span class="k">pub</span> <span class="k">enum</span> <span class="t">CliError</span> { <span class="t">UnknownCommand</span>, <span class="t">EmptyNote</span> }
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">format_note</span>(text: str, tag: str) -&gt; str {
+    <span class="k">if</span> tag.<span class="f">is_empty</span>() { text.<span class="f">clone</span>() } <span class="k">else</span> { <span class="s">"[$tag] $text"</span> }
+}
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">add_note</span>(text: str, tag: str) -&gt; str <span class="k">needs</span> { std.sys.<span class="t">Fs</span> } <span class="k">fails</span> { <span class="t">CliError</span>, std.sys.<span class="t">IoError</span>, std.<span class="t">Malformed</span> } {
+    <span class="k">if</span> text.<span class="f">trim</span>().<span class="f">is_empty</span>() { <span class="k">fail</span> .<span class="t">EmptyNote</span> }
+    <span class="k">let</span> old = <span class="k">if</span> std.sys.<span class="t">Fs</span>.<span class="f">exists</span>(<span class="t">FILE</span>)? { std.sys.<span class="t">Fs</span>.<span class="f">read_text</span>(<span class="t">FILE</span>)? } <span class="k">else</span> { <span class="s">""</span> }
+    <span class="k">let</span> line = <span class="f">format_note</span>(text.<span class="f">trim</span>(), tag)
+    std.sys.<span class="f">write_text</span>(<span class="t">FILE</span>, <span class="s">"${old}${line}\n"</span>)?
+    <span class="s">"added: $line\n"</span>
+}
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">entries</span>(tag: str) -&gt; <span class="t">Vec</span>&lt;str&gt; <span class="k">needs</span> { std.sys.<span class="t">Fs</span> } <span class="k">fails</span> { std.sys.<span class="t">IoError</span>, std.<span class="t">Malformed</span> } {
+    <span class="k">if</span> !std.sys.<span class="t">Fs</span>.<span class="f">exists</span>(<span class="t">FILE</span>)? { <span class="k">return</span> [] }
+    <span class="k">let</span> out: <span class="t">Vec</span>&lt;str&gt; = []
+    <span class="k">for</span> line <span class="k">in</span> std.sys.<span class="t">Fs</span>.<span class="f">read_text</span>(<span class="t">FILE</span>)?.<span class="f">lines</span>() {
+        <span class="k">if</span> line.<span class="f">is_empty</span>() { <span class="k">continue</span> }
+        <span class="k">if</span> tag.<span class="f">is_empty</span>() || line.<span class="f">starts_with</span>(<span class="s">"[$tag] "</span>) { out.<span class="f">push</span>(line.<span class="f">clone</span>()) }
+    }
+    out
+}
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">list_notes</span>(tag: str) -&gt; str <span class="k">needs</span> { std.sys.<span class="t">Fs</span> } <span class="k">fails</span> { std.sys.<span class="t">IoError</span>, std.<span class="t">Malformed</span> } {
+    <span class="k">let</span> xs = <span class="f">entries</span>(tag)?
+    <span class="k">if</span> xs.<span class="f">is_empty</span>() { <span class="k">return</span> <span class="s">"no notes yet\n"</span> }
+    <span class="k">let</span> out = <span class="s">""</span>
+    <span class="k">let</span> n: u64 = <span class="n">1</span>
+    <span class="k">for</span> x <span class="k">in</span> xs {
+        out.<span class="f">push</span>(<span class="s">"$n. $x\n"</span>)
+        n += <span class="n">1</span>
+    }
+    out
+}
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">execute</span>(a: <span class="t">Args</span>) -&gt; str <span class="k">needs</span> { std.sys.<span class="t">Fs</span> } <span class="k">fails</span> { <span class="t">CliError</span>, std.sys.<span class="t">IoError</span>, std.<span class="t">Malformed</span> } {
+    <span class="k">match</span> a.command {
+        <span class="s">"add"</span> =&gt; <span class="f">add_note</span>(a.text, a.tag)?,
+        <span class="s">"list"</span> =&gt; <span class="f">list_notes</span>(a.tag)?,
+        <span class="s">"count"</span> =&gt; <span class="s">"${entries(a.tag)?.len()} notes\n"</span>,
+        _ =&gt; <span class="k">fail</span> .<span class="t">UnknownCommand</span>,
+    }
+}
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">main</span>() -&gt; u8 <span class="k">needs</span> { std.sys.<span class="t">Env</span>, std.sys.<span class="t">Fs</span>, std.sys.<span class="t">Stdio</span> } {
+    <span class="k">try</span> {
+        <span class="k">let</span> a = cli.parse&lt;<span class="t">Args</span>&gt;(std.os.<span class="f">args</span>())?
+        std.sys.<span class="t">Stdio</span>.<span class="f">write_out</span>(<span class="f">execute</span>(a)?)?
+        <span class="n">0</span>
+    } <span class="k">catch</span> {
+        <span class="t">CliError</span>.<span class="t">UnknownCommand</span> =&gt; {
+            std.sys.<span class="t">Stdio</span>.<span class="f">eprintln</span>(<span class="s">"logbook: unknown command, use add, list or count"</span>)
+            <span class="n">2</span>
+        },
+        <span class="t">CliError</span>.<span class="t">EmptyNote</span> =&gt; {
+            std.sys.<span class="t">Stdio</span>.<span class="f">eprintln</span>(<span class="s">"logbook: the note is empty"</span>)
+            <span class="n">2</span>
+        },
+        std.sys.<span class="t">IoError</span> { .. } =&gt; <span class="n">1</span>,
+        std.<span class="t">Malformed</span> { .. } =&gt; <span class="n">1</span>,
+        usage =&gt; cli.<span class="f">report</span>(usage),
+    }
+}
+
+<span class="k">test</span> <span class="s">"add then list"</span> {
+    <span class="k">provide</span> { std.sys.<span class="t">MemFs</span> } {
+        <span class="k">assert</span> <span class="f">execute</span>(cli.parse&lt;<span class="t">Args</span>&gt;([<span class="s">"add"</span>, <span class="s">"buy rum"</span>])?)? == <span class="s">"added: buy rum\n"</span>
+        <span class="f">execute</span>(cli.parse&lt;<span class="t">Args</span>&gt;([<span class="s">"add"</span>, <span class="s">"fix sail"</span>, <span class="s">"--tag"</span>, <span class="s">"ship"</span>])?)?
+        <span class="k">assert</span> <span class="f">execute</span>(cli.parse&lt;<span class="t">Args</span>&gt;([<span class="s">"list"</span>])?)? == <span class="s">"1. buy rum\n2. [ship] fix sail\n"</span>
+        <span class="k">assert</span> <span class="f">execute</span>(cli.parse&lt;<span class="t">Args</span>&gt;([<span class="s">"list"</span>, <span class="s">"-t"</span>, <span class="s">"ship"</span>])?)? == <span class="s">"1. [ship] fix sail\n"</span>
+        <span class="k">assert</span> <span class="f">execute</span>(cli.parse&lt;<span class="t">Args</span>&gt;([<span class="s">"count"</span>])?)? == <span class="s">"2 notes\n"</span>
+    }
+}
+
+<span class="k">test</span> <span class="s">"empty logbook"</span> {
+    <span class="k">provide</span> { std.sys.<span class="t">MemFs</span> } {
+        <span class="k">assert</span> <span class="f">execute</span>(cli.parse&lt;<span class="t">Args</span>&gt;([<span class="s">"list"</span>])?)? == <span class="s">"no notes yet\n"</span>
+    }
+}
+
+<span class="k">test</span> <span class="s">"errors"</span> {
+    <span class="k">provide</span> { std.sys.<span class="t">MemFs</span> } {
+        <span class="k">let</span> unknown: <span class="t">Option</span>&lt;str&gt; = <span class="k">try</span> <span class="f">execute</span>(cli.parse&lt;<span class="t">Args</span>&gt;([<span class="s">"burn"</span>])?)
+        <span class="k">assert</span> unknown.<span class="f">is_none</span>()
+        <span class="k">let</span> empty: <span class="t">Option</span>&lt;str&gt; = <span class="k">try</span> <span class="f">execute</span>(cli.parse&lt;<span class="t">Args</span>&gt;([<span class="s">"add"</span>])?)
+        <span class="k">assert</span> empty.<span class="f">is_none</span>()
+    }
+}</code></pre></div>
+<h2 id="keep-going">Keep going</h2>
+<p>For a one-page set of Blood rules you can give your coding agent, grab the free <strong>Blood AGENTS.md Lite</strong>: <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">download it free</a>.</p>
+<p>If you would rather start from finished projects, <strong>Blood Starter Templates</strong> (USD 12) has six tested projects, including a CLI with typed flags and a file-processing tool: <a href="https://whop.com/checkout/plan_LVd5EaOacVzd5">Blood Starter Templates</a>. The <strong>Blood Everything Bundle</strong> (USD 29) includes the templates plus the cookbook, the AI Context Pack and the guides for Rust, Go and TypeScript developers: <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a>.</p>
+<hr>
+<p><em>Unofficial. Not affiliated with Anomaly or the Blood team. Targets Blood v0.0.25, which is pre-alpha. Disclosure: The Drunk Kraken sells unofficial Blood learning material.</em></p><aside class="cta">
+<p class="cta-title">Keep going</p>
+<p>Get the free <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Blood AGENTS.md Lite</a>, a short rules file that stops AI coding agents from writing Rust-flavored Blood. Want the full set? The <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a> has every unofficial Blood pack.</p>
+<p class="cta-links"><a class="btn" href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Free AGENTS.md Lite</a> <a class="btn alt" href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Everything Bundle</a></p>
+<p class="small">More free material: <a href="https://github.com/drunk-kraken/awesome-blood">awesome-blood on GitHub</a>.</p>
+</aside><nav class="prevnext" aria-label="Previous and next"><a rel="prev" href="/blood-by-example/tutorials/blood-programming-language-tutorial/">← Blood Programming Language Tutorial: Your First Hour with Blood v0.0.25 (unofficial)</a><a rel="next" href="/blood-by-example/tutorials/blood-vs-rust/">Blood vs Rust: What Changes When You Move from Rust to Blood (unofficial) →</a></nav>
+</main>
+<footer class="site"><div class="wrap">
+<p>Unofficial. Not affiliated with Anomaly or the Blood team. By The Drunk Kraken.</p>
+<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.25 (pre-alpha).</p>
+</div></footer>
+</body>
+</html>

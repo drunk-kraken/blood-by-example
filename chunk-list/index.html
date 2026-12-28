@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Split a list into chunks in Blood · Blood by Example (unofficial)</title>
+<meta name="description" content="Collect items into a batch and move it out with std.mem.take when it reaches the requested size.">
+<link rel="canonical" href="https://drunk-kraken.github.io/blood-by-example/chunk-list/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Split a list into chunks in Blood · Blood by Example (unofficial)">
+<meta property="og:description" content="Collect items into a batch and move it out with std.mem.take when it reaches the requested size.">
+<meta property="og:url" content="https://drunk-kraken.github.io/blood-by-example/chunk-list/">
+<meta property="og:site_name" content="Blood by Example (unofficial)">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#F5F6F6">
+<link rel="icon" href="/blood-by-example/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/blood-by-example/assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="brand" href="/blood-by-example/">Blood by Example <span>(unofficial)</span></a>
+<nav><a href="/blood-by-example/">Examples</a> <a href="/blood-by-example/tutorials/">Tutorials</a> <a href="https://github.com/drunk-kraken/awesome-blood">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<p class="crumb"><a href="/blood-by-example/">Blood by Example</a> / Example 9 of 37</p>
+<h1>Split a list into chunks in Blood</h1>
+<p>Collect items into a batch and move it out with std.mem.take when it reaches the requested size.</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">pub</span> <span class="k">fn</span> <span class="f">chunks</span>(xs: <span class="t">Vec</span>&lt;i64&gt;, size: u64) -&gt; <span class="t">Vec</span>&lt;<span class="t">Vec</span>&lt;i64&gt;&gt; {
+    <span class="k">let</span> out: <span class="t">Vec</span>&lt;<span class="t">Vec</span>&lt;i64&gt;&gt; = []
+    <span class="k">if</span> size == <span class="n">0</span> { <span class="k">return</span> out }
+    <span class="k">let</span> current: <span class="t">Vec</span>&lt;i64&gt; = []
+    <span class="k">for</span> x <span class="k">in</span> xs {
+        current.<span class="f">push</span>(x)
+        <span class="k">if</span> current.<span class="f">len</span>() == size { out.<span class="f">push</span>(std.mem.<span class="f">take</span>(<span class="k">mut</span> current)) }
+    }
+    <span class="k">if</span> !current.<span class="f">is_empty</span>() { out.<span class="f">push</span>(current) }
+    out
+}</code></pre></div>
+<h2 id="checked-by">Checked by</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">test</span> <span class="s">"chunks split evenly"</span> {
+    <span class="k">assert</span> <span class="f">chunks</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>, <span class="n">5</span>], <span class="n">2</span>) == [[<span class="n">1</span>, <span class="n">2</span>], [<span class="n">3</span>, <span class="n">4</span>], [<span class="n">5</span>]]
+    <span class="k">assert</span> <span class="f">chunks</span>([<span class="n">1</span>], <span class="n">0</span>).<span class="f">is_empty</span>()
+}</code></pre></div>
+<h2 id="result">Result</h2>
+<p>chunks([1, 2, 3, 4, 5], 2) returns [[1, 2], [3, 4], [5]].</p><aside class="cta">
+<p class="cta-title">Keep going</p>
+<p>Get the free <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Blood AGENTS.md Lite</a>, a short rules file that stops AI coding agents from writing Rust-flavored Blood. Want the full set? The <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a> has every unofficial Blood pack.</p>
+<p class="cta-links"><a class="btn" href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Free AGENTS.md Lite</a> <a class="btn alt" href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Everything Bundle</a></p>
+<p class="small">More free material: <a href="https://github.com/drunk-kraken/awesome-blood">awesome-blood on GitHub</a>.</p>
+</aside><nav class="prevnext" aria-label="Previous and next"><a rel="prev" href="/blood-by-example/sort-top-n/">← Sort a list and take the top N in Blood</a><a rel="next" href="/blood-by-example/binary-search/">Binary search in Blood →</a></nav>
+</main>
+<footer class="site"><div class="wrap">
+<p>Unofficial. Not affiliated with Anomaly or the Blood team. By The Drunk Kraken.</p>
+<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.25 (pre-alpha).</p>
+</div></footer>
+</body>
+</html>

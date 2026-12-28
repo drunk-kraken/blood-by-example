@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Using AI Coding Agents with Blood: Make Claude, Cursor and Copilot Write Code That Compiles (unofficial) · Blood by Example (unofficial)</title>
+<meta name="description" content="How to use AI coding agents with the new Blood language: why models write Rust-flavored Blood, how to set up AGENTS.md and the official skill, and a…">
+<link rel="canonical" href="https://drunk-kraken.github.io/blood-by-example/tutorials/ai-coding-agents-with-blood/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Using AI Coding Agents with Blood: Make Claude, Cursor and Copilot Write Code That Compiles (unofficial) · Blood by Example (unofficial)">
+<meta property="og:description" content="How to use AI coding agents with the new Blood language: why models write Rust-flavored Blood, how to set up AGENTS.md and the official skill, and a…">
+<meta property="og:url" content="https://drunk-kraken.github.io/blood-by-example/tutorials/ai-coding-agents-with-blood/">
+<meta property="og:site_name" content="Blood by Example (unofficial)">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#F5F6F6">
+<link rel="icon" href="/blood-by-example/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/blood-by-example/assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="brand" href="/blood-by-example/">Blood by Example <span>(unofficial)</span></a>
+<nav><a href="/blood-by-example/">Examples</a> <a href="/blood-by-example/tutorials/">Tutorials</a> <a href="https://github.com/drunk-kraken/awesome-blood">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<p class="crumb"><a href="/blood-by-example/">Blood by Example</a> / <a href="/blood-by-example/tutorials/">Tutorials</a></p>
+<h1>Using AI Coding Agents with Blood</h1>
+<p>Blood went public on December 22, 2026. Most AI coding models finished training before that, so when you ask one for Blood code, it often produces something that looks like Rust, Go or TypeScript wearing a Blood costume: <code>let mut</code>, <code>Some(x)</code>, <code>format!</code>, <code>::</code> paths. The code reads plausibly and fails to compile.</p>
+<p>The good news is that Blood's compiler is unusually helpful. Most of those mistakes come back with a message that names the fix. If you give an agent the right context and make it read compiler output, it can write correct Blood even without having learned the language. This tutorial shows a workflow for that.</p>
+<p>Everything here targets Blood v0.0.25. The example program and its tests pass on that version, and every error message quoted was produced by it.</p>
+<p><em>Unofficial tutorial by The Drunk Kraken. Not affiliated with Anomaly or the Blood team.</em></p>
+<h2 id="1-why-agents-struggle-with-blood">1. Why agents struggle with Blood</h2>
+<p>An agent predicts code from what it has seen. For a brand-new language, it has seen little or nothing, so it falls back on nearby languages. Blood's syntax is close enough to Rust that the fallback looks right at a glance. Typical results:</p>
+<div class="table"><table><thead><tr><th>The agent writes</th><th>Blood v0.0.25 replies</th></tr></thead><tbody><tr><td><code>let mut n: u64 = 0</code></td><td><em><code>let mut</code> was removed; write <code>let</code> instead</em></td></tr><tr><td><code>Some(x)</code></td><td><em>unbound name: Some</em>, hint: <em><code>Some(x)</code> is <code>.Some(x)</code></em></td></tr><tr><td><code>std::text::join(...)</code></td><td><em>a path uses dots: <code>std.text.join</code></em></td></tr><tr><td><code>"a" + b</code></td><td><em><code>str</code> has no <code>+</code>: interpolate, or append to an owned copy</em></td></tr><tr><td><code>format!("{} {}", a, b)</code></td><td><em>unbound name: format</em>, hint: <em>write values into the string itself</em></td></tr><tr><td><code>s.to_lowercase()</code></td><td><em>no method <code>.to_lowercase</code> on <code>str</code></em>, hint: <em>use <code>s.lower()</code></em></td></tr><tr><td><code>xs.iter().map(|x| ...)</code></td><td><em>no method <code>.iter</code> on <code>std.Vec&lt;u64&gt;</code></em></td></tr><tr><td><code>m.get(k).unwrap_or(0)</code></td><td><em><code>std.Map.get</code> raises <code>std.NotFound</code>, which is not handled here</em>, hint: <em><code>expr ?? fallback</code></em></td></tr></tbody></table></div>
+<p>Read the right-hand column: almost every message tells the agent exactly what to change. That is the lever.</p>
+<h2 id="2-give-the-agent-bloods-own-documentation">2. Give the agent Blood's own documentation</h2>
+<p>Blood installs its documentation with the compiler:</p>
+<ul><li><code>blood guide</code> prints the language guide.</li><li><code>blood guide list</code> lists topics such as ownership, effects, testing, style and traps.</li><li><code>blood guide std</code> shows standard library signatures.</li><li><code>blood map --sig 'std.text.*'</code> lists matching functions, for example <code>pub fn std.text.join(parts: Vec&lt;str&gt;, sep: str) -&gt; str</code>.</li></ul>
+<p>A new project created with <code>blood new</code> already contains an <code>AGENTS.md</code> that points agents to these commands. Many coding agents read <code>AGENTS.md</code> automatically. If yours does not, paste its contents into the chat or the tool's rules file.</p>
+<p>The Blood repository also includes an official agent skill in <code>skills/blood</code>, with a <code>SKILL.md</code>, example files and references on errors, the language and traps. The official README even suggests a setup prompt for coding agents: <em>"Set up Blood from https://github.com/anomalyco/blood and read its skill."</em></p>
+<h2 id="3-add-a-short-rules-file">3. Add a short rules file</h2>
+<p>On top of the official pointers, a compact list of "write this, not that" rules saves many round trips. The free Blood AGENTS.md Lite is one such list. Its core rules, shortened:</p>
+<div class="code"><span class="lang">text</span><pre><code class="language-text">- Start files with `namespace app`. No imports. Use dotted paths such as std.num.parse_u64(s), never ::.
+- No trailing semicolons. Comments are // or ///.
+- let x: u64 = 0 is mutable. Never write let mut.
+- Enum values: .Some(x), .None, .Ok(v), .Err(e). Test with if x is .Some(v) { ... }.
+- Strings: "hi $name", "${user.name}". Append with s.push(t).
+- Lists: let xs: Vec&lt;u64&gt; = [1, 2]. Closures: xs.map { x =&gt; x * 2 }.
+- Casts: x.to_u64(). Indices are u64. Length is v.len().
+- Params borrow by default. Use mut x: T or move x: T and repeat it at the call.
+- Signature: fn f(x: T) -&gt; U needs { S } fails { E }. Raise with fail, propagate with ?, default with ??.
+- Tests: test "works" { assert f() == 1 }. Fake services with provide { std.sys.MemFs } { ... }.</code></pre></div>
+<p>Keep the file short. Agents follow a page of precise rules better than a long essay.</p>
+<h2 id="4-use-a-compiler-driven-loop">4. Use a compiler-driven loop</h2>
+<p>The workflow that works best is simple:</p>
+<ol><li><strong>Ask for a small step.</strong> One function or one feature at a time, with its tests.</li><li><strong>Run <code>blood test</code>.</strong> It checks the selected tests and the code they reach.</li><li><strong>Paste the diagnostics back unchanged.</strong> Do not paraphrase; the hints are the useful part.</li><li><strong>Ask the agent to fix only what the compiler reported.</strong> This stops it from rewriting working code.</li><li><strong>Repeat until <code>blood test</code> passes</strong>, then run <code>blood check</code> and <code>blood lint</code> at the end.</li></ol>
+<p>For machine-readable output, <code>blood --json check</code> prints <code>{ ok, diagnostics }</code>, which some agent setups can parse directly.</p>
+<p>A prompt that fits this loop:</p>
+<div class="code"><span class="lang">text</span><pre><code class="language-text">You are editing a Blood v0.0.25 project. Read AGENTS.md first.
+Implement &lt;task&gt; and add tests. Then I will run `blood test` and paste the output.
+Change only what the diagnostics mention. Do not use Rust syntax.
+If you are unsure about a standard library function, ask me to run
+`blood map --sig 'std.text.*'` (or the relevant module) instead of guessing.</code></pre></div>
+<h2 id="5-example-a-word-frequency-report">5. Example: a word frequency report</h2>
+<p>Here is a small task an agent might get: count words ignoring case, return the top N as <code>"word count"</code> lines, break ties alphabetically, and read the text from a file.</p>
+<p>A Rust-flavored first draft might contain lines like these:</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">let</span> w = raw.<span class="f">to_lowercase</span>()
+<span class="k">let</span> seen = counts.<span class="f">get</span>(w).<span class="f">unwrap_or</span>(<span class="n">0</span>)
+rows.<span class="f">sort_by</span>(|a, b| ...)
+out.<span class="f">push</span>(format!(<span class="s">"{} {}"</span>, row.<span class="n">0</span>, row.<span class="n">1</span>))</code></pre></div>
+<p>Each line fails, with the messages in the table above. After the agent applies the hints, the working version is:</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="c">// Word frequency report, written with an AI coding agent and then fixed. Unofficial, by The Drunk Kraken.</span>
+<span class="k">namespace</span> agents
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">word_counts</span>(text: str) -&gt; <span class="t">Map</span>&lt;str, u64&gt; {
+    <span class="k">let</span> counts: <span class="t">Map</span>&lt;str, u64&gt; = <span class="t">Map</span>.<span class="k">new</span>()
+    <span class="k">for</span> raw <span class="k">in</span> text.<span class="f">split_whitespace</span>() {
+        <span class="k">let</span> w = raw.<span class="f">lower</span>()
+        <span class="k">let</span> seen = counts.<span class="f">lookup</span>(w) ?? <span class="n">0</span>
+        counts.<span class="f">insert</span>(w, seen + <span class="n">1</span>)
+    }
+    counts
+}
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">top</span>(counts: <span class="t">Map</span>&lt;str, u64&gt;, n: u64) -&gt; <span class="t">Vec</span>&lt;str&gt; {
+    <span class="k">let</span> rows = counts.<span class="f">entries</span>()
+    rows.sort_by { a, b =&gt;
+        <span class="k">if</span> a.<span class="n">1</span> == b.<span class="n">1</span> { a.<span class="n">0.</span><span class="f">cmp</span>(b.<span class="n">0</span>) } <span class="k">else</span> { b.<span class="n">1.</span><span class="f">cmp</span>(a.<span class="n">1</span>) }
+    }
+    <span class="k">let</span> out: <span class="t">Vec</span>&lt;str&gt; = []
+    <span class="k">for</span> row <span class="k">in</span> rows {
+        <span class="k">if</span> out.<span class="f">len</span>() == n { <span class="k">break</span> }
+        out.<span class="f">push</span>(<span class="s">"${row.0} ${row.1}"</span>)
+    }
+    out
+}
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">report</span>(path: str, n: u64) -&gt; str <span class="k">needs</span> { std.sys.<span class="t">Fs</span> } <span class="k">fails</span> { std.sys.<span class="t">IoError</span>, std.<span class="t">Malformed</span> } {
+    <span class="k">let</span> text = std.sys.<span class="t">Fs</span>.<span class="f">read_text</span>(path)?
+    std.text.<span class="f">join</span>(<span class="f">top</span>(<span class="f">word_counts</span>(text), n), <span class="s">"\n"</span>)
+}
+
+<span class="k">test</span> <span class="s">"counts words ignoring case"</span> {
+    <span class="k">let</span> c = <span class="f">word_counts</span>(<span class="s">"Rum rum RUM sail"</span>)
+    <span class="k">assert</span> c.<span class="f">lookup</span>(<span class="s">"rum"</span>) == .<span class="f">Some</span>(<span class="n">3</span>)
+}
+
+<span class="k">test</span> <span class="s">"top words, ties alphabetical"</span> {
+    <span class="k">let</span> t = <span class="f">top</span>(<span class="f">word_counts</span>(<span class="s">"b a b c a b"</span>), <span class="n">2</span>)
+    <span class="k">assert</span> t == [<span class="s">"b 3"</span>, <span class="s">"a 2"</span>]
+}
+
+<span class="k">test</span> <span class="s">"report reads a file from memory"</span> {
+    <span class="k">provide</span> { std.sys.<span class="t">MemFs</span> } {
+        std.sys.<span class="f">write_text</span>(<span class="s">"log.txt"</span>, <span class="s">"sail rum sail"</span>)?
+        <span class="k">assert</span> <span class="f">report</span>(<span class="s">"log.txt"</span>, <span class="n">1</span>)? == <span class="s">"sail 2"</span>
+    }
+}</code></pre></div>
+<div class="code"><span class="lang">text</span><pre><code class="language-text">$ blood test
+ok listed=0 picked=3 executed=3 passed=3 failed=0 skipped=0 refused=0</code></pre></div>
+<p>Things worth pointing out to an agent in this example:</p>
+<ul><li><code>counts.lookup(w)</code> returns an <code>Option</code>, and <code>?? 0</code> supplies the default for a new word.</li><li><code>counts.entries()</code> returns pairs, accessed as <code>row.0</code> and <code>row.1</code>.</li><li><code>sort_by</code> takes a closure in braces: <code>{ a, b =&gt; ... }</code>.</li><li><code>report</code> declares <code>needs { std.sys.Fs }</code>, so the test can provide <code>std.sys.MemFs</code> and never touch the disk.</li><li>The test names are sentences. A test whose name equals a function name is reported as a duplicate definition.</li></ul>
+<h2 id="6-check-the-agent-do-not-just-trust-it">6. Check the agent, do not just trust it</h2>
+<p>Even when the code compiles, review it:</p>
+<ul><li><strong>Behavior.</strong> Passing tests only prove what the tests check. Ask for tests that cover edge cases: empty input, ties, missing files.</li><li><strong>Version drift.</strong> Blood is pre-alpha. If the agent learned anything about Blood from a blog post, it may be out of date. <code>blood --version</code> tells you what you run.</li><li><strong>Security notes.</strong> Blood's README says its cryptography and TLS are unaudited and not for production. Be careful if an agent suggests using them.</li><li><strong>Ownership warnings.</strong> The ownership checker has known gaps, so compiling is not a proof of memory safety.</li></ul>
+<h2 id="7-which-tools">7. Which tools</h2>
+<p>The workflow does not depend on a specific agent. It works with any tool that can read project files and run, or ask you to run, shell commands: Claude Code, Cursor, opencode, GitHub Copilot and others. What matters is that the agent sees the rules file and the compiler output.</p>
+<h2 id="keep-going">Keep going</h2>
+<p>Start with the free <strong>Blood AGENTS.md Lite</strong>, the rules file used above: <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">download it free</a>.</p>
+<p>If you want more context for your agent, the <strong>Blood AI Context Pack</strong> (USD 12) adds a fuller standard library reference, a longer list of common mistakes, ready-made files for Cursor, Claude Code and opencode, and more compiled examples: <a href="https://whop.com/checkout/plan_5ZYZEAnVZLJKb">Blood AI Context Pack</a>. It is included in the <strong>Blood Everything Bundle</strong> (USD 29), together with templates, the cookbook and the guides for Rust, Go and TypeScript developers: <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a>.</p>
+<hr>
+<p><em>Unofficial. Not affiliated with Anomaly or the Blood team. Targets Blood v0.0.25, which is pre-alpha. Product names of AI tools belong to their owners. Disclosure: The Drunk Kraken sells unofficial Blood learning material.</em></p><aside class="cta">
+<p class="cta-title">Keep going</p>
+<p>Get the free <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Blood AGENTS.md Lite</a>, a short rules file that stops AI coding agents from writing Rust-flavored Blood. Want the full set? The <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a> has every unofficial Blood pack.</p>
+<p class="cta-links"><a class="btn" href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Free AGENTS.md Lite</a> <a class="btn alt" href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Everything Bundle</a></p>
+<p class="small">More free material: <a href="https://github.com/drunk-kraken/awesome-blood">awesome-blood on GitHub</a>.</p>
+</aside><nav class="prevnext" aria-label="Previous and next"><a rel="prev" href="/blood-by-example/tutorials/blood-http-json-api/">← Blood HTTP JSON API: Build and Test a REST Service in Blood (unofficial)</a><a rel="next" href="/blood-by-example/tutorials/">All tutorials →</a></nav>
+</main>
+<footer class="site"><div class="wrap">
+<p>Unofficial. Not affiliated with Anomaly or the Blood team. By The Drunk Kraken.</p>
+<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.25 (pre-alpha).</p>
+</div></footer>
+</body>
+</html>

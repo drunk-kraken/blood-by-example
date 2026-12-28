@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Define and handle custom errors in Blood · Blood by Example (unofficial)</title>
+<meta name="description" content="Errors are ordinary enums. A function declares fails { ParseProblem }, raises with fail, and callers recover with try/catch.">
+<link rel="canonical" href="https://drunk-kraken.github.io/blood-by-example/custom-errors/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Define and handle custom errors in Blood · Blood by Example (unofficial)">
+<meta property="og:description" content="Errors are ordinary enums. A function declares fails { ParseProblem }, raises with fail, and callers recover with try/catch.">
+<meta property="og:url" content="https://drunk-kraken.github.io/blood-by-example/custom-errors/">
+<meta property="og:site_name" content="Blood by Example (unofficial)">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#F5F6F6">
+<link rel="icon" href="/blood-by-example/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/blood-by-example/assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="brand" href="/blood-by-example/">Blood by Example <span>(unofficial)</span></a>
+<nav><a href="/blood-by-example/">Examples</a> <a href="/blood-by-example/tutorials/">Tutorials</a> <a href="https://github.com/drunk-kraken/awesome-blood">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<p class="crumb"><a href="/blood-by-example/">Blood by Example</a> / Example 26 of 37</p>
+<h1>Define and handle custom errors in Blood</h1>
+<p>Errors are ordinary enums. A function declares fails { ParseProblem }, raises with fail, and callers recover with try/catch.</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="a">@derive</span>(<span class="t">Copy</span>, <span class="t">Eq</span>, <span class="t">Show</span>)
+<span class="k">pub</span> <span class="k">enum</span> <span class="t">ParseProblem</span> { <span class="t">Empty</span>, <span class="t">NotANumber</span>, <span class="t">TooBig</span> }
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">parse_port</span>(text: str) -&gt; u64 <span class="k">fails</span> { <span class="t">ParseProblem</span> } {
+    <span class="k">let</span> t = text.<span class="f">trim</span>()
+    <span class="k">if</span> t.<span class="f">is_empty</span>() { <span class="k">fail</span> .<span class="t">Empty</span> }
+    <span class="k">let</span> n = std.num.<span class="f">parse_u64</span>(t) ?? <span class="k">fail</span> .<span class="t">NotANumber</span>
+    <span class="k">if</span> n &gt; <span class="n">65535</span> { <span class="k">fail</span> .<span class="t">TooBig</span> }
+    n
+}
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">port_or_default</span>(text: str) -&gt; u64 {
+    <span class="k">try</span> {
+        <span class="f">parse_port</span>(text)?
+    } <span class="k">catch</span> {
+        <span class="t">ParseProblem</span>.<span class="t">Empty</span> =&gt; <span class="n">8080</span>,
+        <span class="t">ParseProblem</span>.<span class="t">NotANumber</span> =&gt; <span class="n">8080</span>,
+        <span class="t">ParseProblem</span>.<span class="t">TooBig</span> =&gt; <span class="n">65535</span>,
+    }
+}</code></pre></div>
+<h2 id="checked-by">Checked by</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">test</span> <span class="s">"port parsing and recovery"</span> {
+    <span class="k">assert</span> <span class="f">parse_port</span>(<span class="s">" 443 "</span>)? == <span class="n">443</span>
+    <span class="k">assert</span> <span class="f">port_or_default</span>(<span class="s">""</span>) == <span class="n">8080</span>
+    <span class="k">assert</span> <span class="f">port_or_default</span>(<span class="s">"99999"</span>) == <span class="n">65535</span>
+    <span class="k">let</span> bad: <span class="t">Option</span>&lt;u64&gt; = <span class="k">try</span> <span class="f">parse_port</span>(<span class="s">"abc"</span>)
+    <span class="k">assert</span> bad.<span class="f">is_none</span>()
+}</code></pre></div>
+<h2 id="result">Result</h2>
+<p>parse_port(" 443 ") returns 443; port_or_default("") returns 8080; port_or_default("99999") returns 65535.</p><aside class="cta">
+<p class="cta-title">Keep going</p>
+<p>Get the free <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Blood AGENTS.md Lite</a>, a short rules file that stops AI coding agents from writing Rust-flavored Blood. Want the full set? The <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a> has every unofficial Blood pack.</p>
+<p class="cta-links"><a class="btn" href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Free AGENTS.md Lite</a> <a class="btn alt" href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Everything Bundle</a></p>
+<p class="small">More free material: <a href="https://github.com/drunk-kraken/awesome-blood">awesome-blood on GitHub</a>.</p>
+</aside><nav class="prevnext" aria-label="Previous and next"><a rel="prev" href="/blood-by-example/regex-capture-group/">← Extract a regex capture group in Blood</a><a rel="next" href="/blood-by-example/mock-dependency-tests/">Mock a dependency in Blood tests with services →</a></nav>
+</main>
+<footer class="site"><div class="wrap">
+<p>Unofficial. Not affiliated with Anomaly or the Blood team. By The Drunk Kraken.</p>
+<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.25 (pre-alpha).</p>
+</div></footer>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handle integer overflow in Blood · Blood by Example (unofficial)</title>
+<meta name="description" content="Addition traps on overflow in every build mode. checked_add fails with std.Overflow instead, so the caller can recover.">
+<link rel="canonical" href="https://drunk-kraken.github.io/blood-by-example/checked-overflow/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Handle integer overflow in Blood · Blood by Example (unofficial)">
+<meta property="og:description" content="Addition traps on overflow in every build mode. checked_add fails with std.Overflow instead, so the caller can recover.">
+<meta property="og:url" content="https://drunk-kraken.github.io/blood-by-example/checked-overflow/">
+<meta property="og:site_name" content="Blood by Example (unofficial)">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#F5F6F6">
+<link rel="icon" href="/blood-by-example/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/blood-by-example/assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="brand" href="/blood-by-example/">Blood by Example <span>(unofficial)</span></a>
+<nav><a href="/blood-by-example/">Examples</a> <a href="/blood-by-example/tutorials/">Tutorials</a> <a href="https://github.com/drunk-kraken/awesome-blood">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<p class="crumb"><a href="/blood-by-example/">Blood by Example</a> / Example 12 of 37</p>
+<h1>Handle integer overflow in Blood</h1>
+<p>Addition traps on overflow in every build mode. checked_add fails with std.Overflow instead, so the caller can recover.</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">pub</span> <span class="k">fn</span> <span class="f">checked_sum</span>(xs: <span class="t">Vec</span>&lt;u64&gt;) -&gt; u64 <span class="k">fails</span> { std.<span class="t">Overflow</span> } {
+    <span class="k">let</span> acc: u64 = <span class="n">0</span>
+    <span class="k">for</span> x <span class="k">in</span> xs { acc = acc.<span class="f">checked_add</span>(x)? }
+    acc
+}</code></pre></div>
+<h2 id="checked-by">Checked by</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">test</span> <span class="s">"checked sum"</span> {
+    <span class="k">assert</span> <span class="f">checked_sum</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>])? == <span class="n">6</span>
+    <span class="k">assert</span> (<span class="k">try</span> <span class="f">checked_sum</span>([std.u64.<span class="t">MAX</span>, <span class="n">1</span>])).<span class="f">is_err</span>()
+}</code></pre></div>
+<h2 id="result">Result</h2>
+<p>checked_sum([1, 2, 3]) returns 6; checked_sum([u64.MAX, 1]) fails with Overflow.</p><aside class="cta">
+<p class="cta-title">Keep going</p>
+<p>Get the free <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Blood AGENTS.md Lite</a>, a short rules file that stops AI coding agents from writing Rust-flavored Blood. Want the full set? The <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a> has every unofficial Blood pack.</p>
+<p class="cta-links"><a class="btn" href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Free AGENTS.md Lite</a> <a class="btn alt" href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Everything Bundle</a></p>
+<p class="small">More free material: <a href="https://github.com/drunk-kraken/awesome-blood">awesome-blood on GitHub</a>.</p>
+</aside><nav class="prevnext" aria-label="Previous and next"><a rel="prev" href="/blood-by-example/parse-string-to-int/">← Parse a string to an integer in Blood</a><a rel="next" href="/blood-by-example/format-money/">Format cents as money in Blood →</a></nav>
+</main>
+<footer class="site"><div class="wrap">
+<p>Unofficial. Not affiliated with Anomaly or the Blood team. By The Drunk Kraken.</p>
+<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.25 (pre-alpha).</p>
+</div></footer>
+</body>
+</html>

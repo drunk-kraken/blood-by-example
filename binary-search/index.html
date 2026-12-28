@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Binary search in Blood · Blood by Example (unofficial)</title>
+<meta name="description" content="Search a sorted Vec&lt;i64&gt; and return the index as Option&lt;u64&gt;. Computing the middle as lo + (hi - lo) / 2 avoids overflow.">
+<link rel="canonical" href="https://drunk-kraken.github.io/blood-by-example/binary-search/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Binary search in Blood · Blood by Example (unofficial)">
+<meta property="og:description" content="Search a sorted Vec&lt;i64&gt; and return the index as Option&lt;u64&gt;. Computing the middle as lo + (hi - lo) / 2 avoids overflow.">
+<meta property="og:url" content="https://drunk-kraken.github.io/blood-by-example/binary-search/">
+<meta property="og:site_name" content="Blood by Example (unofficial)">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#F5F6F6">
+<link rel="icon" href="/blood-by-example/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/blood-by-example/assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="brand" href="/blood-by-example/">Blood by Example <span>(unofficial)</span></a>
+<nav><a href="/blood-by-example/">Examples</a> <a href="/blood-by-example/tutorials/">Tutorials</a> <a href="https://github.com/drunk-kraken/awesome-blood">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<p class="crumb"><a href="/blood-by-example/">Blood by Example</a> / Example 10 of 37</p>
+<h1>Binary search in Blood</h1>
+<p>Search a sorted Vec&lt;i64&gt; and return the index as Option&lt;u64&gt;. Computing the middle as lo + (hi - lo) / 2 avoids overflow.</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">pub</span> <span class="k">fn</span> <span class="f">binary_search</span>(xs: <span class="t">Vec</span>&lt;i64&gt;, target: i64) -&gt; <span class="t">Option</span>&lt;u64&gt; {
+    <span class="k">let</span> lo: u64 = <span class="n">0</span>
+    <span class="k">let</span> hi = xs.<span class="f">len</span>()
+    <span class="k">while</span> lo &lt; hi {
+        <span class="k">let</span> mid = lo + (hi - lo) / <span class="n">2</span>
+        <span class="k">let</span> v = xs[mid]
+        <span class="k">if</span> v == target { <span class="k">return</span> .<span class="f">Some</span>(mid) }
+        <span class="k">if</span> v &lt; target { lo = mid + <span class="n">1</span> } <span class="k">else</span> { hi = mid }
+    }
+    .<span class="k">None</span>
+}</code></pre></div>
+<h2 id="checked-by">Checked by</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">test</span> <span class="s">"binary search"</span> {
+    <span class="k">let</span> xs: <span class="t">Vec</span>&lt;i64&gt; = [<span class="n">1</span>, <span class="n">3</span>, <span class="n">5</span>, <span class="n">7</span>, <span class="n">9</span>]
+    <span class="k">assert</span> <span class="f">binary_search</span>(xs, <span class="n">7</span>) == .<span class="f">Some</span>(<span class="n">3</span>)
+    <span class="k">assert</span> <span class="f">binary_search</span>(xs, <span class="n">4</span>) <span class="k">is</span> .<span class="k">None</span>
+}</code></pre></div>
+<h2 id="result">Result</h2>
+<p>binary_search([1, 3, 5, 7, 9], 7) returns .Some(3); searching for 4 returns .None.</p><aside class="cta">
+<p class="cta-title">Keep going</p>
+<p>Get the free <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Blood AGENTS.md Lite</a>, a short rules file that stops AI coding agents from writing Rust-flavored Blood. Want the full set? The <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a> has every unofficial Blood pack.</p>
+<p class="cta-links"><a class="btn" href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Free AGENTS.md Lite</a> <a class="btn alt" href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Everything Bundle</a></p>
+<p class="small">More free material: <a href="https://github.com/drunk-kraken/awesome-blood">awesome-blood on GitHub</a>.</p>
+</aside><nav class="prevnext" aria-label="Previous and next"><a rel="prev" href="/blood-by-example/chunk-list/">← Split a list into chunks in Blood</a><a rel="next" href="/blood-by-example/parse-string-to-int/">Parse a string to an integer in Blood →</a></nav>
+</main>
+<footer class="site"><div class="wrap">
+<p>Unofficial. Not affiliated with Anomaly or the Blood team. By The Drunk Kraken.</p>
+<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.25 (pre-alpha).</p>
+</div></footer>
+</body>
+</html>

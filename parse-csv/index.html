@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parse CSV in Blood · Blood by Example (unofficial)</title>
+<meta name="description" content="The csv package reads records, including quoted fields with commas. It is a dependency, declared in package.blood.">
+<link rel="canonical" href="https://drunk-kraken.github.io/blood-by-example/parse-csv/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Parse CSV in Blood · Blood by Example (unofficial)">
+<meta property="og:description" content="The csv package reads records, including quoted fields with commas. It is a dependency, declared in package.blood.">
+<meta property="og:url" content="https://drunk-kraken.github.io/blood-by-example/parse-csv/">
+<meta property="og:site_name" content="Blood by Example (unofficial)">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#F5F6F6">
+<link rel="icon" href="/blood-by-example/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/blood-by-example/assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="brand" href="/blood-by-example/">Blood by Example <span>(unofficial)</span></a>
+<nav><a href="/blood-by-example/">Examples</a> <a href="/blood-by-example/tutorials/">Tutorials</a> <a href="https://github.com/drunk-kraken/awesome-blood">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<p class="crumb"><a href="/blood-by-example/">Blood by Example</a> / Example 22 of 37</p>
+<h1>Parse CSV in Blood</h1>
+<p>The csv package reads records, including quoted fields with commas. It is a dependency, declared in package.blood.</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">pub</span> <span class="k">fn</span> <span class="f">csv_rows</span>(text: str) -&gt; <span class="t">Vec</span>&lt;<span class="t">Vec</span>&lt;str&gt;&gt; <span class="k">fails</span> { csv.<span class="t">Error</span>, std.<span class="t">Malformed</span> } {
+    <span class="k">let</span> bytes = std.bytes.<span class="f">of_str</span>(text)
+    <span class="k">let</span> opts = csv.<span class="t">Options</span>.<span class="f">rfc4180</span>()
+    <span class="k">let</span> cur = csv.<span class="t">Cursor</span>.<span class="k">new</span>(csv.<span class="f">bom_len</span>(bytes), <span class="n">1</span>)
+    <span class="k">let</span> rec = csv.<span class="t">OwnedRecord</span>.<span class="k">new</span>()
+    <span class="k">let</span> out: <span class="t">Vec</span>&lt;<span class="t">Vec</span>&lt;str&gt;&gt; = []
+    <span class="k">while</span> cur.<span class="f">next_record</span>(bytes, opts, <span class="k">mut</span> rec)? <span class="k">is</span> .<span class="f">Some</span>(row) {
+        <span class="k">let</span> fields: <span class="t">Vec</span>&lt;str&gt; = []
+        <span class="k">for</span> i <span class="k">in</span> <span class="n">0..</span>rec.<span class="f">len</span>() { fields.<span class="f">push</span>(std.text.<span class="f">from_utf8_slice</span>(rec.<span class="f">field</span>(i))?) }
+        out.<span class="f">push</span>(move fields)
+    }
+    out
+}</code></pre></div>
+<h2 id="checked-by">Checked by</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">test</span> <span class="s">"csv with quoted comma"</span> {
+    <span class="k">let</span> rows = <span class="f">csv_rows</span>(<span class="s">"name,city\n\"Lovelace, Ada\",London\n"</span>)?
+    <span class="k">assert</span> rows.<span class="f">len</span>() == <span class="n">2</span>
+    <span class="k">assert</span> rows[<span class="n">1</span>][<span class="n">0</span>] == <span class="s">"Lovelace, Ada"</span>
+}</code></pre></div>
+<h2 id="result">Result</h2>
+<p>The row "Lovelace, Ada",London parses into the fields "Lovelace, Ada" and "London".</p><aside class="cta">
+<p class="cta-title">Keep going</p>
+<p>Get the free <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Blood AGENTS.md Lite</a>, a short rules file that stops AI coding agents from writing Rust-flavored Blood. Want the full set? The <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a> has every unofficial Blood pack.</p>
+<p class="cta-links"><a class="btn" href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Free AGENTS.md Lite</a> <a class="btn alt" href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Everything Bundle</a></p>
+<p class="small">More free material: <a href="https://github.com/drunk-kraken/awesome-blood">awesome-blood on GitHub</a>.</p>
+</aside><nav class="prevnext" aria-label="Previous and next"><a rel="prev" href="/blood-by-example/json-encode-decode/">← Encode and decode JSON in Blood</a><a rel="next" href="/blood-by-example/write-csv/">Write CSV and quote fields in Blood →</a></nav>
+</main>
+<footer class="site"><div class="wrap">
+<p>Unofficial. Not affiliated with Anomaly or the Blood team. By The Drunk Kraken.</p>
+<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.25 (pre-alpha).</p>
+</div></footer>
+</body>
+</html>

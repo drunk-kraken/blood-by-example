@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run tasks in parallel in Blood · Blood by Example (unofficial)</title>
+<meta name="description" content="all { ... } runs branches concurrently and returns a tuple. Task code declares needs { std.tasks.Tasks }.">
+<link rel="canonical" href="https://drunk-kraken.github.io/blood-by-example/parallel-tasks/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Run tasks in parallel in Blood · Blood by Example (unofficial)">
+<meta property="og:description" content="all { ... } runs branches concurrently and returns a tuple. Task code declares needs { std.tasks.Tasks }.">
+<meta property="og:url" content="https://drunk-kraken.github.io/blood-by-example/parallel-tasks/">
+<meta property="og:site_name" content="Blood by Example (unofficial)">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#F5F6F6">
+<link rel="icon" href="/blood-by-example/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/blood-by-example/assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="brand" href="/blood-by-example/">Blood by Example <span>(unofficial)</span></a>
+<nav><a href="/blood-by-example/">Examples</a> <a href="/blood-by-example/tutorials/">Tutorials</a> <a href="https://github.com/drunk-kraken/awesome-blood">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<p class="crumb"><a href="/blood-by-example/">Blood by Example</a> / Example 28 of 37</p>
+<h1>Run tasks in parallel in Blood</h1>
+<p>all { ... } runs branches concurrently and returns a tuple. Task code declares needs { std.tasks.Tasks }.</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">pub</span> <span class="k">fn</span> <span class="f">parallel_sum</span>(a: <span class="t">Vec</span>&lt;u64&gt;, b: <span class="t">Vec</span>&lt;u64&gt;) -&gt; u64 <span class="k">needs</span> { std.tasks.<span class="t">Tasks</span> } {
+    <span class="k">let</span> (x, y) = all {
+        a.<span class="f">fold</span>(<span class="n">0</span>) { acc, v =&gt; acc + v },
+        b.<span class="f">fold</span>(<span class="n">0</span>) { acc, v =&gt; acc + v },
+    }
+    x + y
+}</code></pre></div>
+<h2 id="checked-by">Checked by</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">test</span> <span class="s">"parallel work"</span> {
+    <span class="k">provide</span> { std.tasks.<span class="t">Tasks</span>.<span class="t">Deterministic</span> } {
+        <span class="k">assert</span> <span class="f">parallel_sum</span>([<span class="n">1</span>, <span class="n">2</span>], [<span class="n">3</span>, <span class="n">4</span>]) == <span class="n">10</span>
+        <span class="k">assert</span> <span class="f">parallel_squares</span>([<span class="n">2</span>, <span class="n">3</span>]) == [<span class="n">4</span>, <span class="n">9</span>]
+    }
+}</code></pre></div>
+<h2 id="result">Result</h2>
+<p>parallel_sum([1, 2], [3, 4]) returns 10.</p><aside class="cta">
+<p class="cta-title">Keep going</p>
+<p>Get the free <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Blood AGENTS.md Lite</a>, a short rules file that stops AI coding agents from writing Rust-flavored Blood. Want the full set? The <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a> has every unofficial Blood pack.</p>
+<p class="cta-links"><a class="btn" href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Free AGENTS.md Lite</a> <a class="btn alt" href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Everything Bundle</a></p>
+<p class="small">More free material: <a href="https://github.com/drunk-kraken/awesome-blood">awesome-blood on GitHub</a>.</p>
+</aside><nav class="prevnext" aria-label="Previous and next"><a rel="prev" href="/blood-by-example/mock-dependency-tests/">← Mock a dependency in Blood tests with services</a><a rel="next" href="/blood-by-example/http-json-api-test/">Test an HTTP JSON API in Blood without sockets →</a></nav>
+</main>
+<footer class="site"><div class="wrap">
+<p>Unofficial. Not affiliated with Anomaly or the Blood team. By The Drunk Kraken.</p>
+<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.25 (pre-alpha).</p>
+</div></footer>
+</body>
+</html>

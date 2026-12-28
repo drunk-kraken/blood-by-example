@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blood error handling for Go developers · Blood by Example (unofficial)</title>
+<meta name="description" content="Go returns (T, error) and checks err != nil. Blood functions declare fails { E }, raise with fail, and callers use ?, ?? or try/catch.">
+<link rel="canonical" href="https://drunk-kraken.github.io/blood-by-example/errors-for-go-developers/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Blood error handling for Go developers · Blood by Example (unofficial)">
+<meta property="og:description" content="Go returns (T, error) and checks err != nil. Blood functions declare fails { E }, raise with fail, and callers use ?, ?? or try/catch.">
+<meta property="og:url" content="https://drunk-kraken.github.io/blood-by-example/errors-for-go-developers/">
+<meta property="og:site_name" content="Blood by Example (unofficial)">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#F5F6F6">
+<link rel="icon" href="/blood-by-example/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/blood-by-example/assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="brand" href="/blood-by-example/">Blood by Example <span>(unofficial)</span></a>
+<nav><a href="/blood-by-example/">Examples</a> <a href="/blood-by-example/tutorials/">Tutorials</a> <a href="https://github.com/drunk-kraken/awesome-blood">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<p class="crumb"><a href="/blood-by-example/">Blood by Example</a> / Example 34 of 37</p>
+<h1>Blood error handling for Go developers</h1>
+<p>Go returns (T, error) and checks err != nil. Blood functions declare fails { E }, raise with fail, and callers use ?, ?? or try/catch.</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="a">@derive</span>(<span class="t">Copy</span>, <span class="t">Eq</span>, <span class="t">Show</span>)
+<span class="k">pub</span> <span class="k">enum</span> <span class="t">AgeError</span> { <span class="t">Negative</span>, <span class="t">TooOld</span> }
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">check_age</span>(age: i64) -&gt; u64 <span class="k">fails</span> { <span class="t">AgeError</span> } {
+    <span class="k">if</span> age &lt; <span class="n">0</span> { <span class="k">fail</span> .<span class="t">Negative</span> }
+    <span class="k">if</span> age &gt; <span class="n">150</span> { <span class="k">fail</span> .<span class="t">TooOld</span> }
+    age.<span class="f">to_u64</span>()
+}
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">age_or_zero</span>(age: i64) -&gt; u64 { <span class="f">check_age</span>(age) ?? <span class="n">0</span> }</code></pre></div>
+<h2 id="result">Result</h2>
+<p>check_age(30) returns 30; age_or_zero(-1) returns 0; check_age(200) fails with TooOld.</p><aside class="cta">
+<p class="cta-title">Keep going</p>
+<p>Get the free <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Blood AGENTS.md Lite</a>, a short rules file that stops AI coding agents from writing Rust-flavored Blood. Want the full set? The <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a> has every unofficial Blood pack.</p>
+<p class="cta-links"><a class="btn" href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Free AGENTS.md Lite</a> <a class="btn alt" href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Everything Bundle</a></p>
+<p class="small">More free material: <a href="https://github.com/drunk-kraken/awesome-blood">awesome-blood on GitHub</a>.</p>
+</aside><nav class="prevnext" aria-label="Previous and next"><a rel="prev" href="/blood-by-example/workspace-library-app/">← Share code between packages in a Blood workspace</a><a rel="next" href="/blood-by-example/interfaces-for-go-developers/">Blood interfaces for Go developers: services and layers →</a></nav>
+</main>
+<footer class="site"><div class="wrap">
+<p>Unofficial. Not affiliated with Anomaly or the Blood team. By The Drunk Kraken.</p>
+<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.25 (pre-alpha).</p>
+</div></footer>
+</body>
+</html>

@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blood Programming Language Tutorial: Your First Hour with Blood v0.0.25 (unofficial) · Blood by Example (unofficial)</title>
+<meta name="description" content="A hands-on Blood programming language tutorial: install, project layout, variables, structs, enums, errors and tests, with every code sample compiled on…">
+<link rel="canonical" href="https://drunk-kraken.github.io/blood-by-example/tutorials/blood-programming-language-tutorial/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Blood Programming Language Tutorial: Your First Hour with Blood v0.0.25 (unofficial) · Blood by Example (unofficial)">
+<meta property="og:description" content="A hands-on Blood programming language tutorial: install, project layout, variables, structs, enums, errors and tests, with every code sample compiled on…">
+<meta property="og:url" content="https://drunk-kraken.github.io/blood-by-example/tutorials/blood-programming-language-tutorial/">
+<meta property="og:site_name" content="Blood by Example (unofficial)">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#F5F6F6">
+<link rel="icon" href="/blood-by-example/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/blood-by-example/assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="brand" href="/blood-by-example/">Blood by Example <span>(unofficial)</span></a>
+<nav><a href="/blood-by-example/">Examples</a> <a href="/blood-by-example/tutorials/">Tutorials</a> <a href="https://github.com/drunk-kraken/awesome-blood">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<p class="crumb"><a href="/blood-by-example/">Blood by Example</a> / <a href="/blood-by-example/tutorials/">Tutorials</a></p>
+<h1>Blood Programming Language Tutorial: Your First Hour with Blood v0.0.25</h1>
+<p>Blood is a new general-purpose systems language from Anomaly, the team behind opencode. It went public on December 22, 2026, compiles to native code and WebAssembly, checks ownership at compile time without a garbage collector and without lifetime annotations, and ships with libraries for HTTP, SQL, native UI and more. It is also <strong>pre-alpha</strong>: the README warns that it will change a lot and has no backward compatibility before 1.0.</p>
+<p>That combination makes Blood fun to explore and awkward to learn from an AI assistant. Most coding models were trained before Blood existed, so they tend to answer Blood questions with Rust or TypeScript syntax that does not compile. This tutorial sticks to code that was compiled and tested with the official Blood v0.0.25 toolchain. If your <code>blood --version</code> prints something else, trust the compiler and <code>blood guide</code> over this page.</p>
+<p><em>Unofficial tutorial by The Drunk Kraken. Not affiliated with Anomaly or the Blood team.</em></p>
+<h2 id="1-install-blood">1. Install Blood</h2>
+<p>On macOS and Linux, the official installer is a shell script from the Blood repository:</p>
+<div class="code"><span class="lang">sh</span><pre><code class="language-sh">curl -fsSLO https:<span class="c">//github.com/anomalyco/blood/raw/HEAD/tools/install/install.sh &amp;&amp;</span>
+  sh install.sh
+<span class="k">export</span> <span class="t">PATH</span>=<span class="s">"$HOME/.blood/bin:$PATH"</span>
+blood --version</code></pre></div>
+<p>Linux x86-64 needs glibc 2.27 or newer and Clang 16 or newer. macOS needs Apple Silicon and the Xcode Command Line Tools. Windows support is experimental. Blood sends no usage data and does not check for updates on its own; <code>blood update</code> installs a newer release when you ask for it.</p>
+<h2 id="2-create-a-project">2. Create a project</h2>
+<div class="code"><span class="lang">sh</span><pre><code class="language-sh">blood <span class="k">new</span> tour &amp;&amp; cd tour
+blood <span class="k">test</span>
+blood run</code></pre></div>
+<p>A new project has three files that matter:</p>
+<ul><li><code>package.blood</code> describes the package: its name, version and entry point.</li><li><code>main.blood</code> holds the code.</li><li><code>AGENTS.md</code> is a short note telling coding agents where to find the built-in docs.</li></ul>
+<p>The generated <code>main.blood</code> looks like this:</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">namespace</span> bhello
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">greet</span>() -&gt; str {
+    <span class="s">"hello from bhello\n"</span>
+}
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">main</span>() <span class="k">needs</span> { std.sys.<span class="t">Stdio</span> } <span class="k">fails</span> { std.sys.<span class="t">IoError</span> } {
+    std.sys.<span class="t">Stdio</span>.<span class="f">write_out</span>(<span class="f">greet</span>())?
+}
+
+<span class="k">test</span> <span class="s">"greets"</span> {
+    <span class="k">assert</span> <span class="f">greet</span>() == <span class="s">"hello from bhello\n"</span>
+}</code></pre></div>
+<p>Three habits show up immediately:</p>
+<ol><li><strong>Every file starts with a <code>namespace</code>.</strong> There are no imports. You call library functions by their full dotted path, such as <code>std.sys.Stdio.write_out</code>.</li><li><strong>No semicolons.</strong> Statements end at the line break.</li><li><strong>Side effects are declared.</strong> <code>main</code> says <code>needs { std.sys.Stdio }</code> because it writes to the terminal, and <code>fails { std.sys.IoError }</code> because writing can fail.</li></ol>
+<h2 id="3-variables-and-types">3. Variables and types</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">pub</span> <span class="k">fn</span> <span class="f">counter</span>() -&gt; u64 {
+    <span class="k">let</span> n: u64 = <span class="n">0</span>
+    n += <span class="n">1</span>
+    n
+}</code></pre></div>
+<p>Locals are mutable by default. Writing <code>let mut n</code> is an error, and the compiler says so plainly: <em><code>let mut</code> was removed; write <code>let</code> instead</em>.</p>
+<p>Number literals need a type when nothing else tells the compiler which one you mean, so <code>let n: u64 = 0</code> or <code>0u64</code> both work. Integer types are <code>u8</code> to <code>u64</code> and <code>i8</code> to <code>i64</code>. Arithmetic is checked: an overflow traps instead of wrapping silently.</p>
+<h2 id="4-functions-and-strings">4. Functions and strings</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">pub</span> <span class="k">fn</span> <span class="f">greet</span>(name: str) -&gt; str {
+    <span class="s">"Ahoy, $name!"</span>
+}</code></pre></div>
+<p>The return type comes after <code>-&gt;</code>, and the last expression of the body is the return value. Strings interpolate with <code>$name</code>, or <code>${expression}</code> for anything longer than a name. There is one string type, <code>str</code>.</p>
+<p>A common surprise: <code>+</code> does not join strings. If you write <code>"ahoy, " + name</code>, Blood v0.0.25 answers <em><code>str</code> has no <code>+</code>: interpolate, or append to an owned copy</em>. To append, use <code>s.push(other)</code>.</p>
+<h2 id="5-structs-and-methods">5. Structs and methods</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="a">@derive</span>(<span class="t">Copy</span>, <span class="t">Eq</span>, <span class="t">Show</span>)
+<span class="k">pub</span> <span class="k">struct</span> <span class="t">Point</span> { x: i64, y: i64 }
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="t">Point</span>.<span class="f">sum</span>(p: <span class="t">Point</span>) -&gt; i64 { p.x + p.y }</code></pre></div>
+<p><code>@derive</code> generates common behavior. <code>Copy</code> lets values be copied instead of moved, <code>Eq</code> enables <code>==</code>, and <code>Show</code> lets the value be printed or interpolated. A method is a function whose name starts with the type: <code>Point.sum</code> takes a <code>Point</code> first and is called as <code>p.sum()</code>.</p>
+<h2 id="6-enums-and-pattern-matching">6. Enums and pattern matching</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="a">@derive</span>(<span class="t">Copy</span>, <span class="t">Eq</span>, <span class="t">Show</span>)
+<span class="k">pub</span> <span class="k">enum</span> <span class="t">Light</span> { <span class="t">Red</span>, <span class="t">Yellow</span>, <span class="t">Green</span> }
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">word</span>(l: <span class="t">Light</span>) -&gt; str {
+    <span class="k">match</span> l {
+        .<span class="t">Red</span> =&gt; <span class="s">"stop"</span>,
+        .<span class="t">Yellow</span> =&gt; <span class="s">"slow"</span>,
+        .<span class="t">Green</span> =&gt; <span class="s">"go"</span>,
+    }
+}</code></pre></div>
+<p>Enum values are written with a leading dot when the type is known: <code>.Yellow</code>, <code>.Some(x)</code>, <code>.None</code>. Writing <code>Some(x)</code> the Rust way fails with <em>unbound name: Some</em>, and the hint tells you to write <code>.Some(x)</code>. <code>match</code> must cover every variant.</p>
+<p>You can also test a pattern inline:</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">if</span> result <span class="k">is</span> .<span class="f">Some</span>(v) {
+    <span class="c">// v is bound here</span>
+}</code></pre></div>
+<h2 id="7-errors-fails-fail-and">7. Errors: <code>fails</code>, <code>fail</code>, <code>?</code> and <code>??</code></h2>
+<p>Blood does not return errors as values the way Go does, and it does not use <code>Result</code> as the default style the way Rust does. A function lists the errors it can raise:</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="a">@derive</span>(<span class="t">Copy</span>, <span class="t">Eq</span>, <span class="t">Show</span>)
+<span class="k">pub</span> <span class="k">enum</span> <span class="t">PortError</span> { <span class="t">NotANumber</span>, <span class="t">OutOfRange</span> }
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">parse_port</span>(text: str) -&gt; u64 <span class="k">fails</span> { <span class="t">PortError</span> } {
+    <span class="k">let</span> n = std.num.<span class="f">parse_u64</span>(text.<span class="f">trim</span>()) ?? <span class="k">fail</span> .<span class="t">NotANumber</span>
+    <span class="k">if</span> n &gt; <span class="n">65535</span> { <span class="k">fail</span> .<span class="t">OutOfRange</span> }
+    n
+}
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">port_or</span>(text: str, fallback: u64) -&gt; u64 {
+    <span class="f">parse_port</span>(text) ?? fallback
+}</code></pre></div>
+<ul><li><code>std.num.parse_u64</code> returns an <code>Option</code>. <code>?? fail .NotANumber</code> turns "missing" into a raised error.</li><li><code>fail .OutOfRange</code> raises an error.</li><li><code>?</code> would pass an error up to the caller.</li><li><code>??</code> supplies a default when a call fails or returns nothing.</li></ul>
+<p>Errors are ordinary enums or structs, so you can define your own, as <code>PortError</code> does here.</p>
+<h2 id="8-tests-live-next-to-the-code">8. Tests live next to the code</h2>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">test</span> <span class="s">"errors"</span> {
+    <span class="k">assert</span> <span class="f">parse_port</span>(<span class="s">" 443 "</span>)? == <span class="n">443</span>
+    <span class="k">assert</span> <span class="f">port_or</span>(<span class="s">"nope"</span>, <span class="n">8080</span>) == <span class="n">8080</span>
+    <span class="k">assert</span> <span class="f">port_or</span>(<span class="s">"70000"</span>, <span class="n">8080</span>) == <span class="n">8080</span>
+}</code></pre></div>
+<p>Run <code>blood test</code>. Inside a test you can use <code>?</code> without declaring <code>fails</code>; a propagated error fails the test. One detail worth knowing: a test name shares the namespace with functions, so <code>test "greets"</code> next to <code>pub fn greet</code> is fine, but a test named exactly like a function is reported as a duplicate definition.</p>
+<p>Blood also supports property-based tests, where the test receives generated input and failures are shrunk to a small example, and model checking through the <code>verify</code> library.</p>
+<h2 id="9-services-replace-the-outside-world-in-tests">9. Services: replace the outside world in tests</h2>
+<p>Functions that touch files, the clock, the environment or standard output declare it with <code>needs</code>. Tests can then provide a fake:</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">fn</span> <span class="f">page_size</span>() -&gt; u64 <span class="k">needs</span> { std.sys.<span class="t">Fs</span> } {
+    <span class="k">let</span> text = std.sys.<span class="t">Fs</span>.<span class="f">read_text</span>(<span class="s">"page_size.txt"</span>) ?? <span class="s">""</span>
+    std.num.<span class="f">parse_u64</span>(text.<span class="f">trim</span>()) ?? <span class="n">25</span>
+}
+
+<span class="k">test</span> <span class="s">"read the page size from a file"</span> {
+    <span class="k">provide</span> { std.sys.<span class="t">MemFs</span> } {
+        std.sys.<span class="f">write_text</span>(<span class="s">"page_size.txt"</span>, <span class="s">"50\n"</span>)?
+        <span class="k">assert</span> <span class="f">page_size</span>() == <span class="n">50</span>
+    }
+}</code></pre></div>
+<p>This example comes from the official Blood README. The test never touches the disk: <code>std.sys.MemFs</code> is an in-memory file system. The same idea works for captured standard output and a test environment.</p>
+<h2 id="10-the-complete-tour-program">10. The complete tour program</h2>
+<p>Here is the full <code>main.blood</code> used for this tutorial. All four tests pass on Blood v0.0.25, and <code>blood run</code> prints <code>Ahoy, crew!</code>.</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">namespace</span> tour
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">greet</span>(name: str) -&gt; str {
+    <span class="s">"Ahoy, $name!"</span>
+}
+
+<span class="a">@derive</span>(<span class="t">Copy</span>, <span class="t">Eq</span>, <span class="t">Show</span>)
+<span class="k">pub</span> <span class="k">struct</span> <span class="t">Point</span> { x: i64, y: i64 }
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="t">Point</span>.<span class="f">sum</span>(p: <span class="t">Point</span>) -&gt; i64 { p.x + p.y }
+
+<span class="a">@derive</span>(<span class="t">Copy</span>, <span class="t">Eq</span>, <span class="t">Show</span>)
+<span class="k">pub</span> <span class="k">enum</span> <span class="t">Light</span> { <span class="t">Red</span>, <span class="t">Yellow</span>, <span class="t">Green</span> }
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">word</span>(l: <span class="t">Light</span>) -&gt; str {
+    <span class="k">match</span> l {
+        .<span class="t">Red</span> =&gt; <span class="s">"stop"</span>,
+        .<span class="t">Yellow</span> =&gt; <span class="s">"slow"</span>,
+        .<span class="t">Green</span> =&gt; <span class="s">"go"</span>,
+    }
+}
+
+<span class="a">@derive</span>(<span class="t">Copy</span>, <span class="t">Eq</span>, <span class="t">Show</span>)
+<span class="k">pub</span> <span class="k">enum</span> <span class="t">PortError</span> { <span class="t">NotANumber</span>, <span class="t">OutOfRange</span> }
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">parse_port</span>(text: str) -&gt; u64 <span class="k">fails</span> { <span class="t">PortError</span> } {
+    <span class="k">let</span> n = std.num.<span class="f">parse_u64</span>(text.<span class="f">trim</span>()) ?? <span class="k">fail</span> .<span class="t">NotANumber</span>
+    <span class="k">if</span> n &gt; <span class="n">65535</span> { <span class="k">fail</span> .<span class="t">OutOfRange</span> }
+    n
+}
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">port_or</span>(text: str, fallback: u64) -&gt; u64 {
+    <span class="f">parse_port</span>(text) ?? fallback
+}
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">main</span>() -&gt; u8 <span class="k">needs</span> { std.sys.<span class="t">Stdio</span> } {
+    <span class="k">try</span> {
+        std.sys.<span class="t">Stdio</span>.<span class="f">write_out</span>(<span class="s">"${greet("</span>crew<span class="s">")}\n"</span>)?
+        <span class="n">0</span>
+    } <span class="k">catch</span> {
+        std.sys.<span class="t">IoError</span> { .. } =&gt; <span class="n">1</span>,
+    }
+}
+
+<span class="k">test</span> <span class="s">"greets"</span> {
+    <span class="k">assert</span> <span class="f">greet</span>(<span class="s">"Ada"</span>) == <span class="s">"Ahoy, Ada!"</span>
+}
+
+<span class="k">test</span> <span class="s">"struct method"</span> {
+    <span class="k">assert</span> <span class="t">Point</span>.<span class="f">sum</span>(<span class="t">Point</span> { x: <span class="n">2</span>, y: <span class="n">3</span> }) == <span class="n">5</span>
+}
+
+<span class="k">test</span> <span class="s">"enum match"</span> {
+    <span class="k">assert</span> <span class="f">word</span>(.<span class="t">Yellow</span>) == <span class="s">"slow"</span>
+}
+
+<span class="k">test</span> <span class="s">"errors"</span> {
+    <span class="k">assert</span> <span class="f">parse_port</span>(<span class="s">" 443 "</span>)? == <span class="n">443</span>
+    <span class="k">assert</span> <span class="f">port_or</span>(<span class="s">"nope"</span>, <span class="n">8080</span>) == <span class="n">8080</span>
+    <span class="k">assert</span> <span class="f">port_or</span>(<span class="s">"70000"</span>, <span class="n">8080</span>) == <span class="n">8080</span>
+}</code></pre></div>
+<h2 id="11-where-to-look-things-up">11. Where to look things up</h2>
+<ul><li><code>blood guide</code> prints the built-in language guide; <code>blood guide list</code> shows every topic, including ownership, effects, testing and traps.</li><li><code>blood map --sig 'std.text.*'</code> lists standard library signatures.</li><li><code>blood check</code> type-checks, and <code>blood lint</code> runs style and soundness lints.</li><li>The official repository is <a href="https://github.com/anomalyco/blood">github.com/anomalyco/blood</a> (MIT license), and it includes an agent skill for Blood.</li></ul>
+<h2 id="common-first-hour-mistakes">Common first-hour mistakes</h2>
+<div class="table"><table><thead><tr><th>You wrote</th><th>Blood v0.0.25 says</th><th>Write instead</th></tr></thead><tbody><tr><td><code>let mut n = 0</code></td><td><code>let mut</code> was removed</td><td><code>let n: u64 = 0</code></td></tr><tr><td><code>Some(x)</code></td><td>unbound name: Some</td><td><code>.Some(x)</code></td></tr><tr><td><code>std::text::join</code></td><td>a path uses dots</td><td><code>std.text.join</code></td></tr><tr><td><code>"a" + b</code></td><td><code>str</code> has no <code>+</code></td><td><code>"a$b"</code> or <code>s.push(b)</code></td></tr><tr><td><code>x as u64</code></td><td>no <code>as</code> casts</td><td><code>x.to_u64()</code></td></tr><tr><td><code>xs.iter().map(...)</code></td><td>no method <code>.iter</code></td><td><code>xs.map { x =&gt; ... }</code></td></tr></tbody></table></div>
+<h2 id="keep-going">Keep going</h2>
+<p>If you want a short reference to keep next to your editor, the free <strong>Blood AGENTS.md Lite</strong> lists the rules above in a form you can drop into a project for your coding agent: <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">get it free</a>.</p>
+<p>If you want the longer route, the <strong>Blood Everything Bundle</strong> (USD 29) collects six unofficial Blood products: the AI Context Pack, the cheat sheet for Rust developers, migration guides for Go and TypeScript developers, six starter templates and a cookbook of 52 tested recipes: <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a>.</p>
+<hr>
+<p><em>Unofficial. Not affiliated with Anomaly or the Blood team. Targets Blood v0.0.25, which is pre-alpha. Blood is MIT-licensed by its authors. Disclosure: The Drunk Kraken sells unofficial Blood learning material.</em></p><aside class="cta">
+<p class="cta-title">Keep going</p>
+<p>Get the free <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Blood AGENTS.md Lite</a>, a short rules file that stops AI coding agents from writing Rust-flavored Blood. Want the full set? The <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a> has every unofficial Blood pack.</p>
+<p class="cta-links"><a class="btn" href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Free AGENTS.md Lite</a> <a class="btn alt" href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Everything Bundle</a></p>
+<p class="small">More free material: <a href="https://github.com/drunk-kraken/awesome-blood">awesome-blood on GitHub</a>.</p>
+</aside><nav class="prevnext" aria-label="Previous and next"><a rel="prev" href="/blood-by-example/tutorials/">← All tutorials</a><a rel="next" href="/blood-by-example/tutorials/build-a-cli-in-blood/">Build a CLI in Blood: Flags, Files, Exit Codes and Tests (unofficial) →</a></nav>
+</main>
+<footer class="site"><div class="wrap">
+<p>Unofficial. Not affiliated with Anomaly or the Blood team. By The Drunk Kraken.</p>
+<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.25 (pre-alpha).</p>
+</div></footer>
+</body>
+</html>

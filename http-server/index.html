@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a JSON HTTP server in Blood · Blood by Example (unofficial)</title>
+<meta name="description" content="The http package derives routes and a typed client from a service. The store is an in-memory list protected by a mutex, and tests run over loopback without…">
+<link rel="canonical" href="https://drunk-kraken.github.io/blood-by-example/http-server/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Build a JSON HTTP server in Blood · Blood by Example (unofficial)">
+<meta property="og:description" content="The http package derives routes and a typed client from a service. The store is an in-memory list protected by a mutex, and tests run over loopback without…">
+<meta property="og:url" content="https://drunk-kraken.github.io/blood-by-example/http-server/">
+<meta property="og:site_name" content="Blood by Example (unofficial)">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#F5F6F6">
+<link rel="icon" href="/blood-by-example/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/blood-by-example/assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="brand" href="/blood-by-example/">Blood by Example <span>(unofficial)</span></a>
+<nav><a href="/blood-by-example/">Examples</a> <a href="/blood-by-example/tutorials/">Tutorials</a> <a href="https://github.com/drunk-kraken/awesome-blood">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<p class="crumb"><a href="/blood-by-example/">Blood by Example</a> / Example 31 of 37</p>
+<h1>Build a JSON HTTP server in Blood</h1>
+<p>The http package derives routes and a typed client from a service. The store is an in-memory list protected by a mutex, and tests run over loopback without opening a socket.</p>
+<div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="c">// Run: blood run   then open http://localhost:8080/todos</span>
+<span class="k">namespace</span> todo
+
+<span class="a">@derive</span>(std.<span class="t">Json</span>, <span class="t">Eq</span>, <span class="t">Show</span>)
+<span class="k">pub</span> <span class="k">struct</span> <span class="t">Todo</span> { id: u64, title: str, done: bool }
+
+<span class="a">@derive</span>(std.<span class="t">Json</span>)
+<span class="k">pub</span> <span class="k">struct</span> <span class="t">Todo</span>.<span class="t">Draft</span> { title: str }
+
+<span class="a">@derive</span>(http.<span class="t">Api</span>)
+<span class="k">pub</span> service <span class="t">Todos</span> {
+    <span class="a">@http.get</span>(path: <span class="s">"/todos"</span>)
+    <span class="k">fn</span> <span class="f">list</span>() -&gt; <span class="t">Vec</span>&lt;<span class="t">Todo</span>&gt;
+
+    <span class="a">@http.get</span>(path: <span class="s">"/todos/{id}"</span>)
+    <span class="k">fn</span> <span class="f">get</span>(id: u64) -&gt; <span class="t">Todo</span> <span class="k">fails</span> { std.<span class="t">NotFound</span> }
+
+    <span class="a">@http.post</span>(path: <span class="s">"/todos"</span>, status: <span class="n">201</span>)
+    <span class="a">@http.body</span>(draft)
+    <span class="k">fn</span> <span class="f">add</span>(draft: <span class="t">Todo</span>.<span class="t">Draft</span>) -&gt; <span class="t">Todo</span>
+}
+
+<span class="k">pub</span> layer <span class="t">Todos</span>.<span class="t">Memory</span>: <span class="t">Todos</span> {
+    <span class="k">let</span> items: std.sync.<span class="t">Shared</span>&lt;std.sync.<span class="t">Mutex</span>&lt;<span class="t">Vec</span>&lt;<span class="t">Todo</span>&gt;&gt;&gt; = std.sync.<span class="t">Shared</span>.new_mutex&lt;<span class="t">Vec</span>&lt;<span class="t">Todo</span>&gt;&gt;([])
+
+    <span class="k">fn</span> <span class="f">list</span>() -&gt; <span class="t">Vec</span>&lt;<span class="t">Todo</span>&gt; { std.sync.<span class="t">Shared</span>.<span class="f">with_mutex</span>(items, { xs =&gt; xs.<span class="f">clone</span>() }) }
+
+    <span class="k">fn</span> <span class="f">get</span>(id: u64) -&gt; <span class="t">Todo</span> <span class="k">fails</span> { std.<span class="t">NotFound</span> } {
+        <span class="k">let</span> found = std.sync.<span class="t">Shared</span>.<span class="f">with_mutex</span>(items, { xs =&gt; xs.<span class="f">find</span>({ t =&gt; t.id == id }) })
+        found ?? <span class="k">fail</span> std.<span class="t">NotFound</span> {}
+    }
+
+    <span class="k">fn</span> <span class="f">add</span>(draft: <span class="t">Todo</span>.<span class="t">Draft</span>) -&gt; <span class="t">Todo</span> {
+        std.sync.<span class="t">Shared</span>.<span class="f">with_mutex</span>(items, { <span class="k">mut</span> xs =&gt;
+            <span class="k">let</span> made = <span class="t">Todo</span> { id: xs.<span class="f">len</span>() + <span class="n">1</span>, title: draft.title.<span class="f">clone</span>(), done: <span class="k">false</span> }
+            xs.<span class="f">push</span>(made.<span class="f">clone</span>())
+            made
+        })
+    }
+}
+
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">main</span>() -&gt; u8 <span class="k">needs</span> { std.sys.<span class="t">Host</span> } {
+    <span class="k">provide</span> { <span class="t">Todos</span>.<span class="t">Memory</span>, <span class="t">Todos</span>.<span class="t">Http</span>.<span class="t">App</span> } {
+        std.sys.<span class="t">Stdio</span>.<span class="f">eprintln</span>(<span class="s">"listening on http://localhost:8080/todos"</span>)
+        <span class="k">try</span> {
+            http.<span class="f">serve</span>(<span class="n">8080</span>)?
+            <span class="n">0</span>
+        } <span class="k">catch</span> {
+            std.sys.<span class="t">IoError</span> { .. } =&gt; <span class="n">1</span>,
+            http.<span class="t">RouteConflict</span> { .. } =&gt; <span class="n">2</span>,
+        }
+    }
+}
+
+<span class="k">test</span> <span class="s">"add then read back"</span> {
+    <span class="k">provide</span> { <span class="t">Todos</span>.<span class="t">Memory</span>, <span class="t">Todos</span>.<span class="t">Http</span>.<span class="t">App</span>, http.<span class="t">Call</span>.<span class="t">Loopback</span> } {
+        <span class="k">let</span> api = <span class="t">Todos</span>.<span class="t">Http</span>.<span class="t">Client</span> { base: <span class="s">"http://local"</span> }
+        <span class="k">let</span> made = api.<span class="f">add</span>(<span class="t">Todo</span>.<span class="t">Draft</span> { title: <span class="s">"buy rum"</span> })?
+        <span class="k">assert</span> made.id == <span class="n">1</span> &amp;&amp; !made.done
+        <span class="k">assert</span> api.<span class="f">get</span>(made.id)? == made
+        api.<span class="f">add</span>(<span class="t">Todo</span>.<span class="t">Draft</span> { title: <span class="s">"fix sail"</span> })?
+        <span class="k">assert</span> api.<span class="f">list</span>()?.<span class="f">len</span>() == <span class="n">2</span>
+    }
+}
+
+<span class="k">test</span> <span class="s">"missing todo fails with NotFound"</span> {
+    <span class="k">provide</span> { <span class="t">Todos</span>.<span class="t">Memory</span>, <span class="t">Todos</span>.<span class="t">Http</span>.<span class="t">App</span>, http.<span class="t">Call</span>.<span class="t">Loopback</span> } {
+        <span class="k">let</span> api = <span class="t">Todos</span>.<span class="t">Http</span>.<span class="t">Client</span> { base: <span class="s">"http://local"</span> }
+        <span class="k">let</span> r = <span class="k">try</span> api.<span class="f">get</span>(<span class="n">99</span>)
+        <span class="k">assert</span> r.<span class="f">is_err</span>()
+    }
+}</code></pre></div>
+<h2 id="result">Result</h2>
+<p>The loopback tests add two todos, read one back by id, and confirm that a missing id fails with NotFound.</p>
+<p>Run it with: blood run, then open http://localhost:8080/todos</p><aside class="cta">
+<p class="cta-title">Keep going</p>
+<p>Get the free <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Blood AGENTS.md Lite</a>, a short rules file that stops AI coding agents from writing Rust-flavored Blood. Want the full set? The <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a> has every unofficial Blood pack.</p>
+<p class="cta-links"><a class="btn" href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Free AGENTS.md Lite</a> <a class="btn alt" href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Everything Bundle</a></p>
+<p class="small">More free material: <a href="https://github.com/drunk-kraken/awesome-blood">awesome-blood on GitHub</a>.</p>
+</aside><nav class="prevnext" aria-label="Previous and next"><a rel="prev" href="/blood-by-example/command-line-arguments/">← Parse command-line arguments in Blood</a><a rel="next" href="/blood-by-example/json-config-file/">Read a JSON config file in Blood →</a></nav>
+</main>
+<footer class="site"><div class="wrap">
+<p>Unofficial. Not affiliated with Anomaly or the Blood team. By The Drunk Kraken.</p>
+<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.25 (pre-alpha).</p>
+</div></footer>
+</body>
+</html>
