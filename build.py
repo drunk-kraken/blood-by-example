@@ -2,13 +2,14 @@
 """Build the static "Blood by Example" site. Usage: python3 build.py [OUT_DIR]
 Reads content/examples/*.md and content/tutorials/*.md, writes plain HTML."""
 import html, os, re, shutil, sys, glob, datetime
+import urllib.parse
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "_site")
 SITE = "https://drunk-kraken.github.io/blood-by-example"
 BASE = "/blood-by-example/"
-LITE = "https://whop.com/checkout/plan_YLwKF7F8r0CVO"
-BUNDLE = "https://whop.com/checkout/plan_gHnxlBqbMUIr8"
+LITE = "https://whop.com/checkout/plan_YLwKF7F8r0CVO?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene"
+BUNDLE = "https://whop.com/checkout/plan_gHnxlBqbMUIr8?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene"
 AWESOME = "https://github.com/drunk-kraken/awesome-blood"
 BLOOD = "https://github.com/anomalyco/blood"
 
@@ -26,7 +27,7 @@ def inline(text, linkmap=None):
         label, url = m.group(1), m.group(2)
         if linkmap and url in linkmap:
             url = linkmap[url]
-        url = url.replace("SITE_URL", SITE)
+        url = html.unescape(url.replace("SITE_URL", SITE))
         return '<a href="%s">%s</a>' % (html.escape(url, quote=True), label)
     text = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link, text)
     text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
@@ -277,6 +278,7 @@ def page(title, desc, canonical_path, body, extra_head=""):
 <p>Unofficial. Not affiliated with Anomaly or the Blood team. By The Drunk Kraken.</p>
 <p class="small">Blood is MIT-licensed by its authors: <a href="%(blood)s">anomalyco/blood</a>. Targets Blood v0.0.26 (pre-alpha).</p>
 </div></footer>
+<script src="/blood-by-example/assets/measure.js" defer></script>
 </body>
 </html>
 """ % dict(title=html.escape(full_title), desc=html.escape(desc, quote=True), canon=canon, base=BASE,
@@ -296,9 +298,33 @@ def prevnext(seq, i, home_label, home_url):
     right = '<a rel="next" href="%s">%s \u2192</a>' % (nxt["url"], esc(nxt["title"])) if nxt else '<a rel="next" href="%s">%s \u2192</a>' % (home_url, home_label)
     return '<nav class="prevnext" aria-label="Previous and next">%s%s</nav>' % (left, right)
 
+
+def measurement_store_links(text, is_html=True):
+    """Add documented Whop attribution while preserving each product destination."""
+    pattern = r"""https?://(?:whop\.com|(?:[a-z0-9-]+\.)?gumroad\.com)(?:/[^\s<>"'\)\]\\]*)?"""
+    def change(m):
+        raw=m.group(0)
+        url=html.unescape(raw) if is_html else raw
+        u=urllib.parse.urlsplit(url)
+        host=u.netloc.lower()
+        path=u.path
+        bundle=(host=="whop.com" and path.rstrip("/") in (
+            "/checkout/plan_gHnxlBqbMUIr8",
+            "/blueprint-kits/blood-everything-bundle-unofficial-by-the-drunk-kraken"))
+        if bundle:
+            path="/checkout/plan_gHnxlBqbMUIr8"
+        query=[(k,v) for k,v in urllib.parse.parse_qsl(u.query,keep_blank_values=True)
+               if k not in ("utm_source","utm_medium","utm_campaign","ref")]
+        query=[("utm_source","harbor"),("utm_medium","article"),("utm_campaign","blood-ene")]+query
+        out=urllib.parse.urlunsplit((u.scheme,u.netloc,path,urllib.parse.urlencode(query),u.fragment))
+        return html.escape(out,quote=False) if is_html else out
+    return re.sub(pattern,change,text)
+
 def write(rel, content):
     p = os.path.join(OUT, rel)
     os.makedirs(os.path.dirname(p), exist_ok=True)
+    if rel.endswith(".html"):
+        content = measurement_store_links(content)
     open(p, "w", encoding="utf-8").write(content)
 
 if os.path.exists(OUT):

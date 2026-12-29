@@ -276,9 +276,9 @@ test "page size from memory" {
 
 ## Keep going
 
-The free **Blood AGENTS.md Lite** is a short list of Blood rules, including the Rust habits above, that you can put in a project for your coding agent: [get it free](https://whop.com/checkout/plan_YLwKF7F8r0CVO).
+The free **Blood AGENTS.md Lite** is a short list of Blood rules, including the Rust habits above, that you can put in a project for your coding agent: [get it free](https://whop.com/checkout/plan_YLwKF7F8r0CVO?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene).
 
-For the full mapping, the **Blood Cheat Sheet for Rust Developers** (USD 7) puts Rust and Blood side by side: [Rust cheat sheet](https://whop.com/checkout/plan_fG5EIGqIBDe2W). There are also guides for [Go developers](https://whop.com/checkout/plan_fqKehvRFXdwo4) and [TypeScript developers](https://whop.com/checkout/plan_7Qd9cQWQNlztj) (USD 7 each). The **Blood Everything Bundle** (USD 29) includes all of them plus templates, the cookbook and the AI Context Pack: [Blood Everything Bundle](https://whop.com/checkout/plan_gHnxlBqbMUIr8).
+For the full mapping, the **Blood Cheat Sheet for Rust Developers** (USD 7) puts Rust and Blood side by side: [Rust cheat sheet](https://whop.com/checkout/plan_fG5EIGqIBDe2W?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene). There are also guides for [Go developers](https://whop.com/checkout/plan_fqKehvRFXdwo4?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene) and [TypeScript developers](https://whop.com/checkout/plan_7Qd9cQWQNlztj?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene) (USD 7 each). The **Blood Everything Bundle** (USD 29) includes all of them plus templates, the cookbook and the AI Context Pack: [Blood Everything Bundle](https://whop.com/checkout/plan_gHnxlBqbMUIr8?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene).
 
 ---
 

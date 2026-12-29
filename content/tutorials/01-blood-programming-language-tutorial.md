@@ -275,9 +275,9 @@ test "errors" {
 
 ## Keep going
 
-If you want a short reference to keep next to your editor, the free **Blood AGENTS.md Lite** lists the rules above in a form you can drop into a project for your coding agent: [get it free](https://whop.com/checkout/plan_YLwKF7F8r0CVO).
+If you want a short reference to keep next to your editor, the free **Blood AGENTS.md Lite** lists the rules above in a form you can drop into a project for your coding agent: [get it free](https://whop.com/checkout/plan_YLwKF7F8r0CVO?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene).
 
-If you want the longer route, the **Blood Everything Bundle** (USD 29) collects six unofficial Blood products: the AI Context Pack, the cheat sheet for Rust developers, migration guides for Go and TypeScript developers, six starter templates and a cookbook of 52 tested recipes: [Blood Everything Bundle](https://whop.com/checkout/plan_gHnxlBqbMUIr8).
+If you want the longer route, the **Blood Everything Bundle** (USD 29) collects six unofficial Blood products: the AI Context Pack, the cheat sheet for Rust developers, migration guides for Go and TypeScript developers, six starter templates and a cookbook of 52 tested recipes: [Blood Everything Bundle](https://whop.com/checkout/plan_gHnxlBqbMUIr8?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene).
 
 ---
 
