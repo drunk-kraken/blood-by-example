@@ -360,7 +360,7 @@ test "errors" {
 
 For a one-page set of Blood rules you can give your coding agent, grab the free **Blood AGENTS.md Lite**: [download it free](https://whop.com/checkout/plan_YLwKF7F8r0CVO?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene).
 
-If you would rather start from finished projects, **Blood Starter Templates** (USD 12) has six tested projects, including a CLI with typed flags and a file-processing tool: [Blood Starter Templates](https://whop.com/checkout/plan_LVd5EaOacVzd5?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene). The **Blood Everything Bundle** (USD 29) includes the templates plus the cookbook, the AI Context Pack and the guides for Rust, Go and TypeScript developers: [Blood Everything Bundle](https://whop.com/checkout/plan_gHnxlBqbMUIr8?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene).
+If you would rather start from finished projects, **Blood Starter Templates** (USD 12) has six tested projects, including a CLI with typed flags and a file-processing tool: [Blood Starter Templates](https://whop.com/checkout/plan_LVd5EaOacVzd5?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene). The **Blood Everything Bundle** (USD 29) includes the templates plus the cookbook, the AI Context Pack and the guides for Rust, Go and TypeScript developers: [Blood Everything Bundle](https://whop.com/checkout/ch_rWDsFRbvG47HJlD/).
 
 ---
 

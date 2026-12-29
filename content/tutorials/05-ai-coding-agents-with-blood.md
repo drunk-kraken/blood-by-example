@@ -181,7 +181,7 @@ The workflow does not depend on a specific agent. It works with any tool that ca
 
 Start with the free **Blood AGENTS.md Lite**, the rules file used above: [download it free](https://whop.com/checkout/plan_YLwKF7F8r0CVO?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene).
 
-If you want more context for your agent, the **Blood AI Context Pack** (USD 12) adds a fuller standard library reference, a longer list of common mistakes, ready-made files for Cursor, Claude Code and opencode, and more compiled examples: [Blood AI Context Pack](https://whop.com/checkout/plan_5ZYZEAnVZLJKb?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene). It is included in the **Blood Everything Bundle** (USD 29), together with templates, the cookbook and the guides for Rust, Go and TypeScript developers: [Blood Everything Bundle](https://whop.com/checkout/plan_gHnxlBqbMUIr8?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene).
+If you want more context for your agent, the **Blood AI Context Pack** (USD 12) adds a fuller standard library reference, a longer list of common mistakes, ready-made files for Cursor, Claude Code and opencode, and more compiled examples: [Blood AI Context Pack](https://whop.com/checkout/plan_5ZYZEAnVZLJKb?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene). It is included in the **Blood Everything Bundle** (USD 29), together with templates, the cookbook and the guides for Rust, Go and TypeScript developers: [Blood Everything Bundle](https://whop.com/checkout/ch_rWDsFRbvG47HJlD/).
 
 ---
 

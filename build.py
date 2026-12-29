@@ -9,7 +9,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "_site")
 SITE = "https://drunk-kraken.github.io/blood-by-example"
 BASE = "/blood-by-example/"
 LITE = "https://whop.com/checkout/plan_YLwKF7F8r0CVO?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene"
-BUNDLE = "https://whop.com/checkout/plan_gHnxlBqbMUIr8?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene"
+BUNDLE = "https://whop.com/checkout/ch_rWDsFRbvG47HJlD/"
 AWESOME = "https://github.com/drunk-kraken/awesome-blood"
 BLOOD = "https://github.com/anomalyco/blood"
 
@@ -310,9 +310,10 @@ def measurement_store_links(text, is_html=True):
         path=u.path
         bundle=(host=="whop.com" and path.rstrip("/") in (
             "/checkout/plan_gHnxlBqbMUIr8",
-            "/blueprint-kits/blood-everything-bundle-unofficial-by-the-drunk-kraken"))
+            "/blueprint-kits/blood-everything-bundle-unofficial-by-the-drunk-kraken",
+            "/checkout/ch_rWDsFRbvG47HJlD"))
         if bundle:
-            path="/checkout/plan_gHnxlBqbMUIr8"
+            return "https://whop.com/checkout/ch_rWDsFRbvG47HJlD/"
         query=[(k,v) for k,v in urllib.parse.parse_qsl(u.query,keep_blank_values=True)
                if k not in ("utm_source","utm_medium","utm_campaign","ref")]
         query=[("utm_source","harbor"),("utm_medium","article"),("utm_campaign","blood-ene")]+query

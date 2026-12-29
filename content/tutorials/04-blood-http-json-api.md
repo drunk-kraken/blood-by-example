@@ -388,7 +388,7 @@ test "notes travel as JSON" {
 
 If you use an AI coding agent, the free **Blood AGENTS.md Lite** gives it the Blood rules it tends to get wrong: [download it free](https://whop.com/checkout/plan_YLwKF7F8r0CVO?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene).
 
-**Blood Starter Templates** (USD 12) includes a tested JSON HTTP service to start from: [Blood Starter Templates](https://whop.com/checkout/plan_LVd5EaOacVzd5?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene). The **Blood Recipes / Cookbook** (USD 11) has 52 tested recipes, including JSON and HTTP: [Blood Cookbook](https://whop.com/checkout/plan_E7XwVm8mVbmic?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene). Both are in the **Blood Everything Bundle** (USD 29): [Blood Everything Bundle](https://whop.com/checkout/plan_gHnxlBqbMUIr8?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene).
+**Blood Starter Templates** (USD 12) includes a tested JSON HTTP service to start from: [Blood Starter Templates](https://whop.com/checkout/plan_LVd5EaOacVzd5?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene). The **Blood Recipes / Cookbook** (USD 11) has 52 tested recipes, including JSON and HTTP: [Blood Cookbook](https://whop.com/checkout/plan_E7XwVm8mVbmic?utm_source=harbor&utm_medium=article&utm_campaign=blood-ene). Both are in the **Blood Everything Bundle** (USD 29): [Blood Everything Bundle](https://whop.com/checkout/ch_rWDsFRbvG47HJlD/).
 
 ---
 
