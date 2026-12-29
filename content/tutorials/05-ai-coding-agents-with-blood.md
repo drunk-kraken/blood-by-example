@@ -11,7 +11,7 @@ Blood went public on December 22, 2026. Most AI coding models finished training 
 
 The good news is that Blood's compiler is unusually helpful. Most of those mistakes come back with a message that names the fix. If you give an agent the right context and make it read compiler output, it can write correct Blood even without having learned the language. This tutorial shows a workflow for that.
 
-Everything here targets Blood v0.0.25. The example program and its tests pass on that version, and every error message quoted was produced by it.
+Everything here targets Blood v0.0.26. The example program and its tests pass on that version, and every error message quoted was produced by it.
 
 *Unofficial tutorial by The Drunk Kraken. Not affiliated with Anomaly or the Blood team.*
 
@@ -19,7 +19,7 @@ Everything here targets Blood v0.0.25. The example program and its tests pass on
 
 An agent predicts code from what it has seen. For a brand-new language, it has seen little or nothing, so it falls back on nearby languages. Blood's syntax is close enough to Rust that the fallback looks right at a glance. Typical results:
 
-| The agent writes | Blood v0.0.25 replies |
+| The agent writes | Blood v0.0.26 replies |
 |---|---|
 | `let mut n: u64 = 0` | *`let mut` was removed; write `let` instead* |
 | `Some(x)` | *unbound name: Some*, hint: *`Some(x)` is `.Some(x)`* |
@@ -79,7 +79,7 @@ For machine-readable output, `blood --json check` prints `{ ok, diagnostics }`, 
 A prompt that fits this loop:
 
 ```text
-You are editing a Blood v0.0.25 project. Read AGENTS.md first.
+You are editing a Blood v0.0.26 project. Read AGENTS.md first.
 Implement <task> and add tests. Then I will run `blood test` and paste the output.
 Change only what the diagnostics mention. Do not use Rust syntax.
 If you are unsure about a standard library function, ask me to run
@@ -185,4 +185,4 @@ If you want more context for your agent, the **Blood AI Context Pack** (USD 12) 
 
 ---
 
-*Unofficial. Not affiliated with Anomaly or the Blood team. Targets Blood v0.0.25, which is pre-alpha. Product names of AI tools belong to their owners. Disclosure: The Drunk Kraken sells unofficial Blood learning material.*
+*Unofficial. Not affiliated with Anomaly or the Blood team. Targets Blood v0.0.26, which is pre-alpha. Product names of AI tools belong to their owners. Disclosure: The Drunk Kraken sells unofficial Blood learning material.*

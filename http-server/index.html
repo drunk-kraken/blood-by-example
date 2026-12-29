@@ -77,7 +77,12 @@
             <span class="n">0</span>
         } <span class="k">catch</span> {
             std.sys.<span class="t">IoError</span> { .. } =&gt; <span class="n">1</span>,
-            http.<span class="t">RouteConflict</span> { .. } =&gt; <span class="n">2</span>,
+            http.<span class="t">RouteConflict</span>.<span class="t">Duplicate</span> { .. }
+            | http.<span class="t">RouteConflict</span>.<span class="t">AmbiguousParam</span> { .. }
+            | http.<span class="t">RouteConflict</span>.<span class="t">AmbiguousAffix</span> { .. }
+            | http.<span class="t">RouteConflict</span>.<span class="t">DuplicateRouteId</span> { .. }
+            | http.<span class="t">RouteConflict</span>.<span class="t">InvalidPattern</span> { .. }
+            | http.<span class="t">RouteConflict</span>.<span class="t">BacktrackLimitExceeded</span> { .. } =&gt; <span class="n">2</span>,
         }
     }
 }
@@ -111,7 +116,7 @@
 </main>
 <footer class="site"><div class="wrap">
 <p>Unofficial. Not affiliated with Anomaly or the Blood team. By The Drunk Kraken.</p>
-<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.25 (pre-alpha).</p>
+<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.26 (pre-alpha).</p>
 </div></footer>
 </body>
 </html>

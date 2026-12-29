@@ -49,4 +49,4 @@ After writing "hello\n" to notes.txt, read("notes.txt") returns "hello\n" (teste
 - [Blood Starter Templates (unofficial)](https://whop.com/checkout/plan_LVd5EaOacVzd5): six ready-to-run projects
 - [Blood Everything Bundle (unofficial)](https://whop.com/checkout/plan_gHnxlBqbMUIr8): all paid Blood products
 
-Unofficial. Not affiliated with, endorsed by, or maintained by Anomaly or the Blood team. Targets Blood v0.0.25. Blood is MIT-licensed by its authors: https://github.com/anomalyco/blood
+Unofficial. Not affiliated with, endorsed by, or maintained by Anomaly or the Blood team. Targets Blood v0.0.26. Blood is MIT-licensed by its authors: https://github.com/anomalyco/blood

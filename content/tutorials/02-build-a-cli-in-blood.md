@@ -17,7 +17,7 @@ blood run -- list --tag ship
 blood run -- count
 ```
 
-Everything below was compiled, tested and run with Blood v0.0.25. Blood is pre-alpha, so later versions may rename things; when in doubt, `blood guide` and the compiler win.
+Everything below was compiled, tested and run with Blood v0.0.26. Blood is pre-alpha, so later versions may rename things; when in doubt, `blood guide` and the compiler win.
 
 *Unofficial tutorial by The Drunk Kraken. Not affiliated with Anomaly or the Blood team.*
 
@@ -364,4 +364,4 @@ If you would rather start from finished projects, **Blood Starter Templates** (U
 
 ---
 
-*Unofficial. Not affiliated with Anomaly or the Blood team. Targets Blood v0.0.25, which is pre-alpha. Disclosure: The Drunk Kraken sells unofficial Blood learning material.*
+*Unofficial. Not affiliated with Anomaly or the Blood team. Targets Blood v0.0.26, which is pre-alpha. Disclosure: The Drunk Kraken sells unofficial Blood learning material.*

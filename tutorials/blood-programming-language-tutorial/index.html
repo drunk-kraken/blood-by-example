@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Blood Programming Language Tutorial: Your First Hour with Blood v0.0.25 (unofficial) · Blood by Example (unofficial)</title>
+<title>Blood Programming Language Tutorial: Your First Hour with Blood v0.0.26 (unofficial) · Blood by Example (unofficial)</title>
 <meta name="description" content="A hands-on Blood programming language tutorial: install, project layout, variables, structs, enums, errors and tests, with every code sample compiled on…">
 <link rel="canonical" href="https://drunk-kraken.github.io/blood-by-example/tutorials/blood-programming-language-tutorial/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Blood Programming Language Tutorial: Your First Hour with Blood v0.0.25 (unofficial) · Blood by Example (unofficial)">
+<meta property="og:title" content="Blood Programming Language Tutorial: Your First Hour with Blood v0.0.26 (unofficial) · Blood by Example (unofficial)">
 <meta property="og:description" content="A hands-on Blood programming language tutorial: install, project layout, variables, structs, enums, errors and tests, with every code sample compiled on…">
 <meta property="og:url" content="https://drunk-kraken.github.io/blood-by-example/tutorials/blood-programming-language-tutorial/">
 <meta property="og:site_name" content="Blood by Example (unofficial)">
@@ -26,9 +26,9 @@
 </div></header>
 <main class="wrap">
 <p class="crumb"><a href="/blood-by-example/">Blood by Example</a> / <a href="/blood-by-example/tutorials/">Tutorials</a></p>
-<h1>Blood Programming Language Tutorial: Your First Hour with Blood v0.0.25</h1>
+<h1>Blood Programming Language Tutorial: Your First Hour with Blood v0.0.26</h1>
 <p>Blood is a new general-purpose systems language from Anomaly, the team behind opencode. It went public on December 22, 2026, compiles to native code and WebAssembly, checks ownership at compile time without a garbage collector and without lifetime annotations, and ships with libraries for HTTP, SQL, native UI and more. It is also <strong>pre-alpha</strong>: the README warns that it will change a lot and has no backward compatibility before 1.0.</p>
-<p>That combination makes Blood fun to explore and awkward to learn from an AI assistant. Most coding models were trained before Blood existed, so they tend to answer Blood questions with Rust or TypeScript syntax that does not compile. This tutorial sticks to code that was compiled and tested with the official Blood v0.0.25 toolchain. If your <code>blood --version</code> prints something else, trust the compiler and <code>blood guide</code> over this page.</p>
+<p>That combination makes Blood fun to explore and awkward to learn from an AI assistant. Most coding models were trained before Blood existed, so they tend to answer Blood questions with Rust or TypeScript syntax that does not compile. This tutorial sticks to code that was compiled and tested with the official Blood v0.0.26 toolchain. If your <code>blood --version</code> prints something else, trust the compiler and <code>blood guide</code> over this page.</p>
 <p><em>Unofficial tutorial by The Drunk Kraken. Not affiliated with Anomaly or the Blood team.</em></p>
 <h2 id="1-install-blood">1. Install Blood</h2>
 <p>On macOS and Linux, the official installer is a shell script from the Blood repository:</p>
@@ -72,7 +72,7 @@ blood run</code></pre></div>
     <span class="s">"Ahoy, $name!"</span>
 }</code></pre></div>
 <p>The return type comes after <code>-&gt;</code>, and the last expression of the body is the return value. Strings interpolate with <code>$name</code>, or <code>${expression}</code> for anything longer than a name. There is one string type, <code>str</code>.</p>
-<p>A common surprise: <code>+</code> does not join strings. If you write <code>"ahoy, " + name</code>, Blood v0.0.25 answers <em><code>str</code> has no <code>+</code>: interpolate, or append to an owned copy</em>. To append, use <code>s.push(other)</code>.</p>
+<p>A common surprise: <code>+</code> does not join strings. If you write <code>"ahoy, " + name</code>, Blood v0.0.26 answers <em><code>str</code> has no <code>+</code>: interpolate, or append to an owned copy</em>. To append, use <code>s.push(other)</code>.</p>
 <h2 id="5-structs-and-methods">5. Structs and methods</h2>
 <div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="a">@derive</span>(<span class="t">Copy</span>, <span class="t">Eq</span>, <span class="t">Show</span>)
 <span class="k">pub</span> <span class="k">struct</span> <span class="t">Point</span> { x: i64, y: i64 }
@@ -134,7 +134,7 @@ blood run</code></pre></div>
 }</code></pre></div>
 <p>This example comes from the official Blood README. The test never touches the disk: <code>std.sys.MemFs</code> is an in-memory file system. The same idea works for captured standard output and a test environment.</p>
 <h2 id="10-the-complete-tour-program">10. The complete tour program</h2>
-<p>Here is the full <code>main.blood</code> used for this tutorial. All four tests pass on Blood v0.0.25, and <code>blood run</code> prints <code>Ahoy, crew!</code>.</p>
+<p>Here is the full <code>main.blood</code> used for this tutorial. All four tests pass on Blood v0.0.26, and <code>blood run</code> prints <code>Ahoy, crew!</code>.</p>
 <div class="code"><span class="lang">blood</span><pre><code class="language-blood"><span class="k">namespace</span> tour
 
 <span class="k">pub</span> <span class="k">fn</span> <span class="f">greet</span>(name: str) -&gt; str {
@@ -199,12 +199,12 @@ blood run</code></pre></div>
 <h2 id="11-where-to-look-things-up">11. Where to look things up</h2>
 <ul><li><code>blood guide</code> prints the built-in language guide; <code>blood guide list</code> shows every topic, including ownership, effects, testing and traps.</li><li><code>blood map --sig 'std.text.*'</code> lists standard library signatures.</li><li><code>blood check</code> type-checks, and <code>blood lint</code> runs style and soundness lints.</li><li>The official repository is <a href="https://github.com/anomalyco/blood">github.com/anomalyco/blood</a> (MIT license), and it includes an agent skill for Blood.</li></ul>
 <h2 id="common-first-hour-mistakes">Common first-hour mistakes</h2>
-<div class="table"><table><thead><tr><th>You wrote</th><th>Blood v0.0.25 says</th><th>Write instead</th></tr></thead><tbody><tr><td><code>let mut n = 0</code></td><td><code>let mut</code> was removed</td><td><code>let n: u64 = 0</code></td></tr><tr><td><code>Some(x)</code></td><td>unbound name: Some</td><td><code>.Some(x)</code></td></tr><tr><td><code>std::text::join</code></td><td>a path uses dots</td><td><code>std.text.join</code></td></tr><tr><td><code>"a" + b</code></td><td><code>str</code> has no <code>+</code></td><td><code>"a$b"</code> or <code>s.push(b)</code></td></tr><tr><td><code>x as u64</code></td><td>no <code>as</code> casts</td><td><code>x.to_u64()</code></td></tr><tr><td><code>xs.iter().map(...)</code></td><td>no method <code>.iter</code></td><td><code>xs.map { x =&gt; ... }</code></td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>You wrote</th><th>Blood v0.0.26 says</th><th>Write instead</th></tr></thead><tbody><tr><td><code>let mut n = 0</code></td><td><code>let mut</code> was removed</td><td><code>let n: u64 = 0</code></td></tr><tr><td><code>Some(x)</code></td><td>unbound name: Some</td><td><code>.Some(x)</code></td></tr><tr><td><code>std::text::join</code></td><td>a path uses dots</td><td><code>std.text.join</code></td></tr><tr><td><code>"a" + b</code></td><td><code>str</code> has no <code>+</code></td><td><code>"a$b"</code> or <code>s.push(b)</code></td></tr><tr><td><code>x as u64</code></td><td>no <code>as</code> casts</td><td><code>x.to_u64()</code></td></tr><tr><td><code>xs.iter().map(...)</code></td><td>no method <code>.iter</code></td><td><code>xs.map { x =&gt; ... }</code></td></tr></tbody></table></div>
 <h2 id="keep-going">Keep going</h2>
 <p>If you want a short reference to keep next to your editor, the free <strong>Blood AGENTS.md Lite</strong> lists the rules above in a form you can drop into a project for your coding agent: <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">get it free</a>.</p>
 <p>If you want the longer route, the <strong>Blood Everything Bundle</strong> (USD 29) collects six unofficial Blood products: the AI Context Pack, the cheat sheet for Rust developers, migration guides for Go and TypeScript developers, six starter templates and a cookbook of 52 tested recipes: <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a>.</p>
 <hr>
-<p><em>Unofficial. Not affiliated with Anomaly or the Blood team. Targets Blood v0.0.25, which is pre-alpha. Blood is MIT-licensed by its authors. Disclosure: The Drunk Kraken sells unofficial Blood learning material.</em></p><aside class="cta">
+<p><em>Unofficial. Not affiliated with Anomaly or the Blood team. Targets Blood v0.0.26, which is pre-alpha. Blood is MIT-licensed by its authors. Disclosure: The Drunk Kraken sells unofficial Blood learning material.</em></p><aside class="cta">
 <p class="cta-title">Keep going</p>
 <p>Get the free <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Blood AGENTS.md Lite</a>, a short rules file that stops AI coding agents from writing Rust-flavored Blood. Want the full set? The <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a> has every unofficial Blood pack.</p>
 <p class="cta-links"><a class="btn" href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Free AGENTS.md Lite</a> <a class="btn alt" href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Everything Bundle</a></p>
@@ -213,7 +213,7 @@ blood run</code></pre></div>
 </main>
 <footer class="site"><div class="wrap">
 <p>Unofficial. Not affiliated with Anomaly or the Blood team. By The Drunk Kraken.</p>
-<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.25 (pre-alpha).</p>
+<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.26 (pre-alpha).</p>
 </div></footer>
 </body>
 </html>

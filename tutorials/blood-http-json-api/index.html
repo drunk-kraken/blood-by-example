@@ -29,7 +29,7 @@
 <h1>Blood HTTP JSON API: Build and Test a REST Service in Blood</h1>
 <p>Blood ships an <code>http</code> package that can generate a router and a typed client from a service definition. In this tutorial we build a small notes API:</p>
 <div class="table"><table><thead><tr><th>Method</th><th>Path</th><th>What it does</th><th>Success</th></tr></thead><tbody><tr><td>GET</td><td><code>/notes</code></td><td>list all notes</td><td>200</td></tr><tr><td>GET</td><td><code>/notes/{id}</code></td><td>get one note</td><td>200, or 404</td></tr><tr><td>POST</td><td><code>/notes</code></td><td>create a note from JSON</td><td>201, or 422</td></tr><tr><td>PATCH</td><td><code>/notes/{id}</code></td><td>mark a note done</td><td>200, or 404</td></tr><tr><td>DELETE</td><td><code>/notes/{id}</code></td><td>delete a note</td><td>204, or 404</td></tr></tbody></table></div>
-<p>All code was compiled and tested with Blood v0.0.25, and the server was run and exercised with <code>curl</code>. Blood is pre-alpha; treat this as a learning project.</p>
+<p>All code was compiled and tested with Blood v0.0.26, and the server was run and exercised with <code>curl</code>. Blood is pre-alpha; treat this as a learning project.</p>
 <p><em>Unofficial tutorial by The Drunk Kraken. Not affiliated with Anomaly or the Blood team.</em></p>
 <h2 id="1-add-the-http-dependency">1. Add the http dependency</h2>
 <p>Create a project and declare the dependency in <code>package.blood</code>:</p>
@@ -38,7 +38,7 @@
     name: "notes"
     entry: "notes.main"
     version: "0.1.0"
-    toolchain: "0.0.25"
+    toolchain: "0.0.26"
     deps: [
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
     ]
@@ -333,7 +333,7 @@ $ curl -s localhost:8080/notes
 <p>If you use an AI coding agent, the free <strong>Blood AGENTS.md Lite</strong> gives it the Blood rules it tends to get wrong: <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">download it free</a>.</p>
 <p><strong>Blood Starter Templates</strong> (USD 12) includes a tested JSON HTTP service to start from: <a href="https://whop.com/checkout/plan_LVd5EaOacVzd5">Blood Starter Templates</a>. The <strong>Blood Recipes / Cookbook</strong> (USD 11) has 52 tested recipes, including JSON and HTTP: <a href="https://whop.com/checkout/plan_E7XwVm8mVbmic">Blood Cookbook</a>. Both are in the <strong>Blood Everything Bundle</strong> (USD 29): <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a>.</p>
 <hr>
-<p><em>Unofficial. Not affiliated with Anomaly or the Blood team. Targets Blood v0.0.25, which is pre-alpha. Disclosure: The Drunk Kraken sells unofficial Blood learning material.</em></p><aside class="cta">
+<p><em>Unofficial. Not affiliated with Anomaly or the Blood team. Targets Blood v0.0.26, which is pre-alpha. Disclosure: The Drunk Kraken sells unofficial Blood learning material.</em></p><aside class="cta">
 <p class="cta-title">Keep going</p>
 <p>Get the free <a href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Blood AGENTS.md Lite</a>, a short rules file that stops AI coding agents from writing Rust-flavored Blood. Want the full set? The <a href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Blood Everything Bundle</a> has every unofficial Blood pack.</p>
 <p class="cta-links"><a class="btn" href="https://whop.com/checkout/plan_YLwKF7F8r0CVO">Free AGENTS.md Lite</a> <a class="btn alt" href="https://whop.com/checkout/plan_gHnxlBqbMUIr8">Everything Bundle</a></p>
@@ -342,7 +342,7 @@ $ curl -s localhost:8080/notes
 </main>
 <footer class="site"><div class="wrap">
 <p>Unofficial. Not affiliated with Anomaly or the Blood team. By The Drunk Kraken.</p>
-<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.25 (pre-alpha).</p>
+<p class="small">Blood is MIT-licensed by its authors: <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>. Targets Blood v0.0.26 (pre-alpha).</p>
 </div></footer>
 </body>
 </html>

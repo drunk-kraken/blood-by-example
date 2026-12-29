@@ -17,7 +17,7 @@ Blood ships an `http` package that can generate a router and a typed client from
 | PATCH | `/notes/{id}` | mark a note done | 200, or 404 |
 | DELETE | `/notes/{id}` | delete a note | 204, or 404 |
 
-All code was compiled and tested with Blood v0.0.25, and the server was run and exercised with `curl`. Blood is pre-alpha; treat this as a learning project.
+All code was compiled and tested with Blood v0.0.26, and the server was run and exercised with `curl`. Blood is pre-alpha; treat this as a learning project.
 
 *Unofficial tutorial by The Drunk Kraken. Not affiliated with Anomaly or the Blood team.*
 
@@ -34,7 +34,7 @@ Package {
     name: "notes"
     entry: "notes.main"
     version: "0.1.0"
-    toolchain: "0.0.25"
+    toolchain: "0.0.26"
     deps: [
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
     ]
@@ -392,4 +392,4 @@ If you use an AI coding agent, the free **Blood AGENTS.md Lite** gives it the Bl
 
 ---
 
-*Unofficial. Not affiliated with Anomaly or the Blood team. Targets Blood v0.0.25, which is pre-alpha. Disclosure: The Drunk Kraken sells unofficial Blood learning material.*
+*Unofficial. Not affiliated with Anomaly or the Blood team. Targets Blood v0.0.26, which is pre-alpha. Disclosure: The Drunk Kraken sells unofficial Blood learning material.*

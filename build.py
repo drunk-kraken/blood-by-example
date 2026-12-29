@@ -275,7 +275,7 @@ def page(title, desc, canonical_path, body, extra_head=""):
 </main>
 <footer class="site"><div class="wrap">
 <p>Unofficial. Not affiliated with Anomaly or the Blood team. By The Drunk Kraken.</p>
-<p class="small">Blood is MIT-licensed by its authors: <a href="%(blood)s">anomalyco/blood</a>. Targets Blood v0.0.25 (pre-alpha).</p>
+<p class="small">Blood is MIT-licensed by its authors: <a href="%(blood)s">anomalyco/blood</a>. Targets Blood v0.0.26 (pre-alpha).</p>
 </div></footer>
 </body>
 </html>
@@ -325,7 +325,7 @@ home_body = md_to_html(idx_body, linkmap)
 tut_list = "\n".join('<li><a href="%s">%s</a></li>' % (t["url"], esc(t["title"])) for t in tutorials)
 home_body += '\n<h2 id="tutorials">Tutorials</h2>\n<ul class="tutlist">%s</ul>\n<p><a href="%stutorials/">All tutorials \u2192</a></p>\n' % (tut_list, BASE)
 home_body += CTA
-home_desc = "Tested Blood v0.0.25 examples for everyday tasks: strings, lists, files, JSON, CSV, regex, errors, HTTP and more. Unofficial, by The Drunk Kraken."
+home_desc = "Tested Blood v0.0.26 examples for everyday tasks: strings, lists, files, JSON, CSV, regex, errors, HTTP and more. Unofficial, by The Drunk Kraken."
 write("index.html", page("Blood by Example (unofficial): tested Blood code examples", home_desc, "/", home_body))
 urls.append("/")
 
@@ -338,7 +338,7 @@ for i, e in enumerate(examples):
     urls.append("/" + e["slug"] + "/")
 
 ti = ['<h1>Blood tutorials (unofficial)</h1>',
-      '<p>Longer, step-by-step Blood tutorials. Every Blood code sample was compiled and tested on Blood v0.0.25.</p>',
+      '<p>Longer, step-by-step Blood tutorials. Every Blood code sample was compiled and tested on Blood v0.0.26.</p>',
       '<ul class="tutlist big">']
 for t in tutorials:
     ti.append('<li><a href="%s">%s</a><p>%s</p></li>' % (t["url"], esc(t["title"]), esc(t["desc"])))

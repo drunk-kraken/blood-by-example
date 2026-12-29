@@ -1,16 +1,16 @@
 ---
-title: "Blood Programming Language Tutorial: Your First Hour with Blood v0.0.25 (unofficial)"
+title: "Blood Programming Language Tutorial: Your First Hour with Blood v0.0.26 (unofficial)"
 published: false
-description: "A hands-on Blood programming language tutorial: install, project layout, variables, structs, enums, errors and tests, with every code sample compiled on Blood v0.0.25."
+description: "A hands-on Blood programming language tutorial: install, project layout, variables, structs, enums, errors and tests, with every code sample compiled on Blood v0.0.26."
 tags: blood, programming, tutorial, systemsprogramming
 cover_image:
 ---
 
-# Blood Programming Language Tutorial: Your First Hour with Blood v0.0.25
+# Blood Programming Language Tutorial: Your First Hour with Blood v0.0.26
 
 Blood is a new general-purpose systems language from Anomaly, the team behind opencode. It went public on December 22, 2026, compiles to native code and WebAssembly, checks ownership at compile time without a garbage collector and without lifetime annotations, and ships with libraries for HTTP, SQL, native UI and more. It is also **pre-alpha**: the README warns that it will change a lot and has no backward compatibility before 1.0.
 
-That combination makes Blood fun to explore and awkward to learn from an AI assistant. Most coding models were trained before Blood existed, so they tend to answer Blood questions with Rust or TypeScript syntax that does not compile. This tutorial sticks to code that was compiled and tested with the official Blood v0.0.25 toolchain. If your `blood --version` prints something else, trust the compiler and `blood guide` over this page.
+That combination makes Blood fun to explore and awkward to learn from an AI assistant. Most coding models were trained before Blood existed, so they tend to answer Blood questions with Rust or TypeScript syntax that does not compile. This tutorial sticks to code that was compiled and tested with the official Blood v0.0.26 toolchain. If your `blood --version` prints something else, trust the compiler and `blood guide` over this page.
 
 *Unofficial tutorial by The Drunk Kraken. Not affiliated with Anomaly or the Blood team.*
 
@@ -89,7 +89,7 @@ pub fn greet(name: str) -> str {
 
 The return type comes after `->`, and the last expression of the body is the return value. Strings interpolate with `$name`, or `${expression}` for anything longer than a name. There is one string type, `str`.
 
-A common surprise: `+` does not join strings. If you write `"ahoy, " + name`, Blood v0.0.25 answers *`str` has no `+`: interpolate, or append to an owned copy*. To append, use `s.push(other)`.
+A common surprise: `+` does not join strings. If you write `"ahoy, " + name`, Blood v0.0.26 answers *`str` has no `+`: interpolate, or append to an owned copy*. To append, use `s.push(other)`.
 
 ## 5. Structs and methods
 
@@ -189,7 +189,7 @@ This example comes from the official Blood README. The test never touches the di
 
 ## 10. The complete tour program
 
-Here is the full `main.blood` used for this tutorial. All four tests pass on Blood v0.0.25, and `blood run` prints `Ahoy, crew!`.
+Here is the full `main.blood` used for this tutorial. All four tests pass on Blood v0.0.26, and `blood run` prints `Ahoy, crew!`.
 
 ```blood
 namespace tour
@@ -264,7 +264,7 @@ test "errors" {
 
 ## Common first-hour mistakes
 
-| You wrote | Blood v0.0.25 says | Write instead |
+| You wrote | Blood v0.0.26 says | Write instead |
 |---|---|---|
 | `let mut n = 0` | `let mut` was removed | `let n: u64 = 0` |
 | `Some(x)` | unbound name: Some | `.Some(x)` |
@@ -281,4 +281,4 @@ If you want the longer route, the **Blood Everything Bundle** (USD 29) collects 
 
 ---
 
-*Unofficial. Not affiliated with Anomaly or the Blood team. Targets Blood v0.0.25, which is pre-alpha. Blood is MIT-licensed by its authors. Disclosure: The Drunk Kraken sells unofficial Blood learning material.*
+*Unofficial. Not affiliated with Anomaly or the Blood team. Targets Blood v0.0.26, which is pre-alpha. Blood is MIT-licensed by its authors. Disclosure: The Drunk Kraken sells unofficial Blood learning material.*

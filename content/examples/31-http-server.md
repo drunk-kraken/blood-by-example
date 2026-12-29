@@ -61,7 +61,12 @@ pub fn main() -> u8 needs { std.sys.Host } {
             0
         } catch {
             std.sys.IoError { .. } => 1,
-            http.RouteConflict { .. } => 2,
+            http.RouteConflict.Duplicate { .. }
+            | http.RouteConflict.AmbiguousParam { .. }
+            | http.RouteConflict.AmbiguousAffix { .. }
+            | http.RouteConflict.DuplicateRouteId { .. }
+            | http.RouteConflict.InvalidPattern { .. }
+            | http.RouteConflict.BacktrackLimitExceeded { .. } => 2,
         }
     }
 }
@@ -101,4 +106,4 @@ Run it with: blood run, then open http://localhost:8080/todos
 - [Blood Starter Templates (unofficial)](https://whop.com/checkout/plan_LVd5EaOacVzd5): six ready-to-run projects
 - [Blood Everything Bundle (unofficial)](https://whop.com/checkout/plan_gHnxlBqbMUIr8): all paid Blood products
 
-Unofficial. Not affiliated with, endorsed by, or maintained by Anomaly or the Blood team. Targets Blood v0.0.25. Blood is MIT-licensed by its authors: https://github.com/anomalyco/blood
+Unofficial. Not affiliated with, endorsed by, or maintained by Anomaly or the Blood team. Targets Blood v0.0.26. Blood is MIT-licensed by its authors: https://github.com/anomalyco/blood

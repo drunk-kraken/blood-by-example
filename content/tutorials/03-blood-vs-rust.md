@@ -1,7 +1,7 @@
 ---
 title: "Blood vs Rust: What Changes When You Move from Rust to Blood (unofficial)"
 published: false
-description: "A side-by-side Blood vs Rust comparison: mutability, imports, strings, Option, errors, iterators, ownership and testing, with Blood samples compiled on v0.0.25 and Rust samples compiled with rustc 1.85."
+description: "A side-by-side Blood vs Rust comparison: mutability, imports, strings, Option, errors, iterators, ownership and testing, with Blood samples compiled on v0.0.26 and Rust samples compiled with rustc 1.85."
 tags: blood, rust, programming, comparison
 ---
 
@@ -9,13 +9,13 @@ tags: blood, rust, programming, comparison
 
 Blood looks familiar if you write Rust. It has ownership, no garbage collector, enums, pattern matching, traits and derives. Then you type your first lines and the compiler rejects `let mut`, `Some(x)` and `std::...`. This article compares the two languages on the points where Rust habits break, using small programs that do the same thing in both.
 
-How this was checked: every Blood sample below comes from one file whose six tests pass on Blood v0.0.25. The Rust equivalents were compiled and run with rustc 1.85.1. The compiler messages quoted for mistakes come from Blood v0.0.25 itself. Blood is pre-alpha and changes often, so treat this as a snapshot.
+How this was checked: every Blood sample below comes from one file whose six tests pass on Blood v0.0.26. The Rust equivalents were compiled and run with rustc 1.85.1. The compiler messages quoted for mistakes come from Blood v0.0.26 itself. Blood is pre-alpha and changes often, so treat this as a snapshot.
 
 *Unofficial comparison by The Drunk Kraken. Not affiliated with Anomaly or the Blood team.*
 
 ## At a glance
 
-| Topic | Rust | Blood v0.0.25 |
+| Topic | Rust | Blood v0.0.26 |
 |---|---|---|
 | Mutable local | `let mut n = 0;` | `let n: u64 = 0` |
 | Paths | `std::num::...`, `use` | no imports, `std.num.parse_i64` |
@@ -282,4 +282,4 @@ For the full mapping, the **Blood Cheat Sheet for Rust Developers** (USD 7) puts
 
 ---
 
-*Unofficial. Not affiliated with Anomaly or the Blood team. Targets Blood v0.0.25, which is pre-alpha. Rust is a trademark of the Rust Foundation; this article is not affiliated with it either. Disclosure: The Drunk Kraken sells unofficial Blood learning material.*
+*Unofficial. Not affiliated with Anomaly or the Blood team. Targets Blood v0.0.26, which is pre-alpha. Rust is a trademark of the Rust Foundation; this article is not affiliated with it either. Disclosure: The Drunk Kraken sells unofficial Blood learning material.*
